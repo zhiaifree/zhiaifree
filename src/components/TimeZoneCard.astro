@@ -1,13 +1,22 @@
 ---
 import { getCurrentTimeInItaly, formatTimeForItaly } from "../lib/helpers";
 import Card from "./Card/index.astro";
+import { pickDailyWords, shanghaiDateKey } from "../lib/japaneseWords";
+
+// 背面那六个单词：用当天日期当种子抽。
+// 服务端渲染的和浏览器里算出来的是同一组（同一天、同一时区）。
+const now = new Date();
+const dateKey = shanghaiDateKey(now);
+const words = pickDailyWords(now);
 ---
 
 <script>
   import { onCleanup, onMount } from "solid-js";
   import { formatTimeForItaly } from "../lib/helpers";
+  import { pickDailyWords, shanghaiDateKey } from "../lib/japaneseWords";
 
   let interval: ReturnType<typeof setInterval>;
+  let wordsInterval: ReturnType<typeof setInterval>;
 
   function updateClock() {
     const timeDisplay = document.getElementById("timeDisplay");
@@ -19,21 +28,150 @@ import Card from "./Card/index.astro";
     }
   }
 
+  // 翻面：点一下正反面互换，卡片标题也跟着换
+  function setupFlip() {
+    const stage = document.getElementById("flipStage");
+    if (!stage) return;
+
+    const title = stage.closest(".card")?.querySelector("h2");
+    const flip = () => {
+      const flipped = stage.classList.toggle("is-flipped");
+      if (title) title.textContent = flipped ? "每日日语" : "Time zone";
+    };
+
+    stage.addEventListener("click", flip);
+    stage.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        flip();
+      }
+    });
+  }
+
+  // 跨过零点换一组单词：日期变了就按新日期重抽
+  function renderDailyWords() {
+    const stage = document.getElementById("flipStage");
+    const list = document.getElementById("wordList");
+    if (!stage || !list) return;
+
+    const now = new Date();
+    const key = shanghaiDateKey(now);
+    // 已经是今天抽出来的那组，不用重画
+    if (stage.dataset.dateKey === key) return;
+
+    const items = list.querySelectorAll("li");
+    pickDailyWords(now).forEach((word, index) => {
+      const item = items[index];
+      if (!item) return;
+
+      const text = item.querySelector("[data-word]");
+      const meaning = item.querySelector("[data-meaning]");
+      const reading = item.querySelector("[data-reading]");
+      if (text) text.textContent = word.word;
+      if (meaning) meaning.textContent = word.meaning;
+      if (reading) reading.textContent = `${word.kana} · ${word.romaji}`;
+    });
+
+    stage.dataset.dateKey = key;
+  }
+
   onMount(() => {
     interval = setInterval(updateClock, 1000);
+    setupFlip();
+    renderDailyWords();
+    // 每分钟看一眼日期，跨过零点就换一组
+    wordsInterval = setInterval(renderDailyWords, 60 * 1000);
   });
 
   onCleanup(() => {
     clearInterval(interval);
+    clearInterval(wordsInterval);
   });
 </script>
 
 <Card colSpan="lg:col-span-2" rowSpan="md:row-span-2" title="Time zone">
-  <time
-    datetime=""
-    id="timeDisplay"
-    class="text-2xl xl:text-5xl whitespace-nowrap tabular-nums w-50 xl:w-100 h-[calc(100%-28px)] font-serif flex justify-center items-center"
+  <div
+    id="flipStage"
+    class="flip-stage relative w-full h-[calc(100%-28px)] min-h-[80px] cursor-pointer select-none"
+    role="button"
+    tabindex="0"
+    aria-label="点击翻转查看每日日语单词"
+    data-date-key={dateKey}
   >
-    {formatTimeForItaly(getCurrentTimeInItaly())}
-  </time>
+    <div class="flip-inner absolute inset-0">
+      <!-- 正面：时钟 -->
+      <div class="flip-face flip-front">
+        <time
+          datetime=""
+          id="timeDisplay"
+          class="text-2xl xl:text-5xl whitespace-nowrap tabular-nums w-50 xl:w-100 h-full font-serif flex justify-center items-center"
+        >
+          {formatTimeForItaly(getCurrentTimeInItaly())}
+        </time>
+        <p
+          class="absolute bottom-0 left-0 right-0 text-center text-[10px] text-neutral-500 leading-none"
+        >
+          点击翻转 · 每日六个日语单词
+        </p>
+      </div>
+
+      <!-- 背面：当天随机抽的六个单词 -->
+      <!-- overflow-y-auto：窄一点的屏幕（md 那一档卡片本身很挤）放不下时可以滚动，
+           总比直接裁掉一整行强 -->
+      <div class="flip-face flip-back flex flex-col overflow-y-auto">
+        <!--
+          窄屏两列三行，宽屏三列两行。
+          宽屏一行只有两个的话，卡片高度（跟着视口高度走）不够放下三行，
+          最后一行会被裁掉，所以到 lg 换成三列。
+        -->
+        <ul
+          id="wordList"
+          class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-0.5 flex-1 content-start lg:content-center"
+        >
+          {
+            words.map((word) => (
+              <li class="flex flex-col leading-none">
+                <span class="text-[12px] leading-[1.05]">
+                  <span data-word class="font-medium">{word.word}</span>
+                  <span data-meaning class="text-[10px] text-neutral-400 ml-1">
+                    {word.meaning}
+                  </span>
+                </span>
+                <span data-reading class="text-[9px] leading-[1.05] text-neutral-500">
+                  {word.kana} · {word.romaji}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
 </Card>
+
+<style>
+  .flip-stage {
+    perspective: 1200px;
+  }
+
+  .flip-inner {
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .flip-stage.is-flipped .flip-inner {
+    transform: rotateY(180deg);
+  }
+
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    /* 两面不能同时透出来，背面要先转 180 度 */
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .flip-back {
+    transform: rotateY(180deg);
+  }
+</style>
