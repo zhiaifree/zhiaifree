@@ -92,7 +92,7 @@ const words = pickDailyWords(now);
 <Card colSpan="lg:col-span-2" rowSpan="md:row-span-2" title="Time zone">
   <div
     id="flipStage"
-    class="flip-stage relative w-full h-[calc(100%-28px)] min-h-[80px] cursor-pointer select-none"
+    class="flip-stage relative w-full h-[calc(100%-28px)] min-h-[92px] lg:min-h-0 cursor-pointer select-none"
     role="button"
     tabindex="0"
     aria-label="点击翻转查看每日日语单词"
@@ -131,13 +131,13 @@ const words = pickDailyWords(now);
           {
             words.map((word) => (
               <li class="flex flex-col leading-none">
-                <span class="text-[12px] leading-[1.05]">
-                  <span data-word class="font-medium">{word.word}</span>
-                  <span data-meaning class="text-[10px] text-neutral-400 ml-1">
+                <span class="text-[16px] leading-[1.05]">
+                  <span data-word class="font-bold">{word.word}</span>
+                  <span data-meaning class="text-[11px] text-neutral-400 ml-1">
                     {word.meaning}
                   </span>
                 </span>
-                <span data-reading class="text-[9px] leading-[1.05] text-neutral-500">
+                <span data-reading class="text-[10px] leading-[1.05] text-neutral-500">
                   {word.kana} · {word.romaji}
                 </span>
               </li>
