@@ -125,7 +125,9 @@ const words = pickRandomWords();
       <!-- 背面：翻过来时随机抽的六个单词 -->
       <!-- overflow-y-auto：窄一点的屏幕（md 那一档卡片本身很挤）放不下时可以滚动，
            总比直接裁掉一整行强 -->
-      <div class="flip-face flip-back flex flex-col overflow-y-auto">
+      <!-- pt-4（16px）：卡片标题「JLPT N2」紧贴舞台上沿，不留白的话单词会直接顶到标题上。
+           矮卡片放不下时由下面的 data-density 规则把这块留白收窄 -->
+      <div class="flip-face flip-back flex flex-col overflow-y-auto pt-4">
         <!--
           窄屏两列三行，宽屏三列两行。
           宽屏一行只有两个的话，卡片高度（跟着视口高度走）不够放下三行，
@@ -208,5 +210,20 @@ const words = pickRandomWords();
 
   .flip-stage[data-density="sm"] .j-line {
     font-size: 13px;
+  }
+
+  /*
+   * 标题和单词之间的留白（flip-back 的 padding-top）。
+   *
+   * 卡片矮的时候余量本来就不多（1024×700 那档改之前就已经有 9px 溢出），
+   * 留白开太大会让溢出变多，所以按密度收窄：越矮留白越小。
+   * sm 档只留 4px——留 6px 时 1280×620 那种极矮的卡片会多溢出 3px。
+   */
+  .flip-stage[data-density="md"] .flip-back {
+    padding-top: 8px;
+  }
+
+  .flip-stage[data-density="sm"] .flip-back {
+    padding-top: 4px;
   }
 </style>
