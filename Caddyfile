@@ -17,8 +17,8 @@
 }
 
 # ===== Node.js 项目（宿主机 node 进程，同一域名不同端口对外 HTTPS）=====
-# 对外 3000/3001 由 Caddy 提供 TLS；Node 进程监听宿主机 13000/13001（需绑 0.0.0.0，
-# 不能监听 3000/3001——已被 Caddy 占用），Caddy 通过 host.docker.internal 转发
+# 对外 3000/3001/3002 由 Caddy 提供 TLS；Node 进程监听宿主机 13000/13001/13002（需绑
+# 0.0.0.0，不能监听 3000/3001/3002——已被 Caddy 占用），Caddy 通过 host.docker.internal 转发
 # 证书按域名签发、与端口无关，全部端口复用同一张自动续期的证书
 {$DOMAIN}:3000 {
 	reverse_proxy host.docker.internal:13000
@@ -26,4 +26,8 @@
 
 {$DOMAIN}:3001 {
 	reverse_proxy host.docker.internal:13001
+}
+
+{$DOMAIN}:3002 {
+	reverse_proxy host.docker.internal:13002
 }

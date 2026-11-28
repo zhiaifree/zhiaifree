@@ -19,6 +19,7 @@ services:
       - "443:443/udp" # HTTP/3
       - "3000:3000"   # Node 项目 1（HTTPS）
       - "3001:3001"   # Node 项目 2（HTTPS）
+      - "3002:3002"   # Node 项目 3（HTTPS）
     extra_hosts:
       # 让 Caddy 容器能访问宿主机上直接运行的 Node 进程（host-gateway 解析为宿主机网桥 IP）
       - "host.docker.internal:host-gateway"
