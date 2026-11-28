@@ -206,6 +206,38 @@ pnpm oil        # 重新抓一次并写入 public/oil-price.json
 pnpm build:oil  # 先抓一次再构建（本地预览用；CI 和 Docker 都只做纯构建）
 ```
 
+## 首页「Time zone」卡片背面的日语单词
+
+卡片可以点击翻转，背面显示六个随机日语单词（汉字 + 假名 + 罗马字 + 中文释义），**每次翻到背面就重抽一组**。
+
+### 词库
+
+`src/lib/japaneseWords.ts` 是构建期生成的静态数据，共 **1856 条**，覆盖 JLPT N2 全部词条：
+
+- 词表：Jonathan Waller 的 JLPT 词表（N2），Yomitan / Anki 生态通用标准
+- 中文释义：jmdict-cn（JMdict 中文化版本）
+- 罗马字：由假名按 Hepburn 规则转写
+
+**不接外部接口**：词库放在本地，前端每次翻面只是从本地数组里随机抽 6 个，没有额度和可用性风险。
+
+数据源与许可见 [CREDITS.md](./CREDITS.md)，这些数据都是 CC BY-SA 4.0。
+
+### 重新生成词库
+
+```bash
+node scripts/build-n2-words.mjs <数据目录>
+```
+
+脚本需要三个输入（脚本开头有说明）：JLPT 词表、jmdict-cn 的分等级 JSON、补充用的日中词典。生成后请抽样核对中文释义。
+
+### 卡片高度不够时怎么处理的
+
+卡片高度跟着视口走，矮屏笔记本上只有几十像素高，六个词按 16px 排会挤出去。所以：
+
+- `TimeZoneCard.astro` 里按舞台实际高度打 `data-density`（`lg` / `md` / `sm`），CSS 据此降一档字号
+- 释义过长时按义项截断（`build-n2-words.mjs` 里的 `MEANING_MAX_CHARS`），第一义项始终完整保留
+- 万一还是放不下，背面可以滚动；拖动滚动不会误触发翻面（翻面只在位移小于 6px 的点击上生效）
+
 ## 多项目共用 HTTPS 网关（Node.js 等新项目接入）
 
 Caddy 是全服务器唯一监听 80/443/3000/3001 的进程，所有项目共用它做 HTTPS。证书按域名签发、与端口无关，全部端口复用同一张自动续期的证书：
