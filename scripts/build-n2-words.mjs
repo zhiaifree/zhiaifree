@@ -1,18 +1,24 @@
 /**
- * 生成 src/lib/japaneseWords.ts —— JLPT N2 词汇表
+ * 生成 src/lib/japaneseWords.ts —— JLPT 词汇表（N5～N2 全量）
  *
  * 词源（都在本地生成，不接外部接口）：
- *   - 词表：Jonathan Waller 的 JLPT 词表（Yomitan / Anki 生态通用标准），N2 共 1856 条
- *     来源：stephenmk/yomitan-jlpt-vocab 的 vendor/jlpt-vocab/term_meta_bank_2.json
+ *   - 词表：Jonathan Waller 的 JLPT 词表（Yomitan / Anki 生态通用标准）
+ *     来源：stephenmk/yomitan-jlpt-vocab 的 vendor/jlpt-vocab/term_meta_bank_{5,4,3,2}.json
+ *     N5=705 / N4=643 / N3=1695 / N2=1856，合计 4899 条
  *   - 中文释义：jmdict-cn（JMdict 中文化版本）
  *     来源：zzhuxiaojun-glitch/jmdict-cn 的 data/jmdict-cn-*.json
  *   - 罗马字：由假名读音按 Hepburn 转写规则生成（见 kanaToRomaji）
+ *
+ * 为什么是 N5～N2 而不是只有 N2：
+ *   JLPT 官方自 2010 年起不再发布词表，「N2 词汇量」有多种口径——
+ *   N2 新增词约 1750～2045，但通过 N2 需要的累计词汇约 6000（含 N5～N3）。
+ *   备考 N2 的人如果从零开始，基础层（N5/N4/N3）同样要背，所以这里收全量。
  *
  * 用法：
  *   node scripts/build-n2-words.mjs <数据目录>
  *
  * 数据目录需要这些文件：
- *   jmdict-cn/vendor/jlpt-vocab/term_meta_bank_2.json
+ *   jmdict-cn/vendor/jlpt-vocab/term_meta_bank_{5,4,3,2}.json
  *   jmdict-cn/data/jmdict-cn-{N5,N4,N3,N2,N1,untagged}.json
  *   final.json / nihongo.json   （可选，补充中文释义）
  */
@@ -324,6 +330,27 @@ const MANUAL_MEANINGS = {
   通り掛かる: "路过；顺便",
   話中: "谈话中",
   ｘ: "叉；错号",
+
+  // ↓ N5～N3 扩充时新出现的缺口：敬语、俗语、片假名外来语为主
+  伯父さん: "叔叔；舅舅",
+  叔父さん: "叔叔；舅舅",
+  小父さん: "叔叔；舅舅",
+  伯母さん: "婶母；小姑",
+  じゃ: "是（断定语气）",
+  ラジオカセット: "盒式录音机",
+  アッ: "啊（突然发出的声音）",
+  お出でになる: "出来；出席（敬语）",
+  お見舞い: "探望；慰问",
+  降り出す: "开始下雨；下起（雪）",
+  リポート: "报告；报道",
+  泳ぎ方: "游泳的方法；泳姿",
+  お互い: "彼此；互相",
+  お目に掛かる: "有幸拜见；被看到",
+  御免なさい: "对不起；不好意思",
+  ご免なさい: "对不起；不好意思",
+  其れと: "而且；再说",
+  ド: "鸣响（警报声）",
+  はあ: "是（应答声）",
 };
 
 /* ------------------------------------------------------------------ *
@@ -338,15 +365,40 @@ console.log(
   `  中文索引：KR ${zhIdx.byKR.size} / K ${zhIdx.byK.size} / R ${zhIdx.byR.size}`
 );
 
-// 官方 N2 词表
-const bank = readJson(join(cnDir, "vendor/jlpt-vocab/term_meta_bank_2.json"));
-const n2 = bank.map(([word, , info]) => ({ word, reading: info.reading }));
-console.log(`官方 N2 词条：${n2.length}`);
+/**
+ * 官方词表：N5～N2 四级全量。
+ *
+ * 顺序按难度从低到高（N5 → N2），这样生成出来的文件本身也是从简单到难排列的。
+ * 去重按「词|读音」而不是只按词：像 開く（あく/ひらく）、今日（きょう/こんにち）
+ * 这种同形不同读音的词必须都留着——读音辨析本身就是 N2 的考点。
+ */
+const BANK_FILES = [
+  ["N5", "term_meta_bank_5.json"],
+  ["N4", "term_meta_bank_4.json"],
+  ["N3", "term_meta_bank_3.json"],
+  ["N2", "term_meta_bank_2.json"],
+];
+
+const all = [];
+const seenKeys = new Set();
+for (const [level, file] of BANK_FILES) {
+  const bank = readJson(join(cnDir, "vendor/jlpt-vocab", file));
+  const items = bank.map(([word, , info]) => ({ word, reading: info.reading }));
+  const before = all.length;
+  for (const item of items) {
+    const key = `${norm(item.word)}|${norm(item.reading)}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    all.push({ ...item, level });
+  }
+  console.log(`${level} 词条：${items.length}（去重后新增 ${all.length - before}）`);
+}
+console.log(`合计词条：${all.length}`);
 
 const rows = [];
 const missing = [];
 
-for (const item of n2) {
+for (const item of all) {
   const word = item.word.trim();
   const kana = item.reading.trim();
   const kw = norm(word);
@@ -360,9 +412,15 @@ for (const item of n2) {
     MANUAL_MEANINGS[kana] ||
     null;
 
-  if (!meaning) missing.push(`${word}[${kana}]`);
+  if (!meaning) missing.push(`${word}[${kana}](${item.level})`);
 
-  rows.push({ word, kana, romaji: kanaToRomaji(kana), meaning });
+  rows.push({
+    word,
+    kana,
+    romaji: kanaToRomaji(kana),
+    meaning,
+    level: item.level,
+  });
 }
 
 console.log(`缺中文：${missing.length}`);
@@ -390,17 +448,32 @@ if (!usable.length) {
 const body = usable
   .map((r) => {
     const meaning = r.meaning.replace(/[|\n\r]/g, " ").trim();
-    return `${r.word}|${r.kana}|${r.romaji}|${meaning}`;
+    return `${r.word}|${r.kana}|${r.romaji}|${meaning}|${r.level}`;
   })
   .join("\n");
 
+const levelCounts = usable.reduce((acc, r) => {
+  acc[r.level] = (acc[r.level] || 0) + 1;
+  return acc;
+}, {});
+const levelSummary = ["N5", "N4", "N3", "N2"]
+  .map((l) => `${l}=${levelCounts[l] || 0}`)
+  .join(" / ");
+
 const out = `/**
- * JLPT N2 词汇表（${usable.length} 条）。
+ * JLPT 词汇表（N5～N2 全量，${usable.length} 条）。
+ *
+ * 分级：${levelSummary}
  *
  * 词源：
- *   - 词表：Jonathan Waller 的 JLPT 词表（N2 = ${usable.length} 条，Yomitan / Anki 生态通用标准）
+ *   - 词表：Jonathan Waller 的 JLPT 词表（Yomitan / Anki 生态通用标准）
  *   - 中文释义：jmdict-cn（JMdict 中文化版本）
  *   - 罗马字：由假名按 Hepburn 规则转写
+ *
+ * 为什么收 N5～N2 全量：
+ *   JLPT 官方自 2010 年起不再发布词表。N2 新增词约 1750～2045 条，
+ *   但通过 N2 需要累计约 6000 词（含 N5～N3 的基础层）。
+ *   从零备考的话基础层同样要背，所以四级全收。
  *
  * 这份数据由 scripts/build-n2-words.mjs 生成，不要手改。
  * 数据源均为 CC BY-SA 4.0，使用与再分发请保留出处：
@@ -412,6 +485,8 @@ const out = `/**
  * 卡片每次翻到背面就重新抽一组，所以这组词是「随翻随变」的。
  */
 
+export type JlptLevel = "N5" | "N4" | "N3" | "N2";
+
 export interface JapaneseWord {
   /** 写法：汉字或假名 */
   word: string;
@@ -421,6 +496,8 @@ export interface JapaneseWord {
   romaji: string;
   /** 中文释义 */
   meaning: string;
+  /** 该词所属的 JLPT 等级 */
+  level: JlptLevel;
 }
 
 // 一行一条，字段用 | 分隔，比对象字面量省一大半体积
@@ -430,8 +507,8 @@ ${body}
 
 /** 词库：每次从中抽 6 个，条目越多轮换越久 */
 export const JAPANESE_WORDS: JapaneseWord[] = RAW.split("\\n").map((line) => {
-  const [word, kana, romaji, meaning] = line.split("|");
-  return { word, kana, romaji, meaning };
+  const [word, kana, romaji, meaning, level] = line.split("|");
+  return { word, kana, romaji, meaning, level: level as JlptLevel };
 });
 
 /**

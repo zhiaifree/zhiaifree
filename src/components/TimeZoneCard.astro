@@ -37,9 +37,11 @@ const words = pickRandomWords();
       const text = item.querySelector("[data-word]");
       const meaning = item.querySelector("[data-meaning]");
       const reading = item.querySelector("[data-reading]");
+      const level = item.querySelector("[data-level]");
       if (text) text.textContent = word.word;
       if (meaning) meaning.textContent = word.meaning;
       if (reading) reading.textContent = `${word.kana} · ${word.romaji}`;
+      if (level) level.textContent = word.level;
     });
   }
 
@@ -55,7 +57,7 @@ const words = pickRandomWords();
     let pointerDownY = 0;
     const flip = () => {
       const flipped = stage.classList.toggle("is-flipped");
-      if (title) title.textContent = flipped ? "JLPT N2" : "Time zone";
+      if (title) title.textContent = flipped ? "JLPT N5–N2" : "Time zone";
       // 先换词再翻面，转动过程中看到的就是新的一组
       if (flipped) renderWords();
     };
@@ -103,7 +105,7 @@ const words = pickRandomWords();
     class="flip-stage relative w-full h-full min-h-[144px] md:min-h-[188px] lg:min-h-0 cursor-pointer select-none"
     role="button"
     tabindex="0"
-    aria-label="点击翻转查看随机六个 JLPT N2 日语单词"
+    aria-label="点击翻转查看随机六个 JLPT N5 到 N2 的日语单词"
   >
     <div class="flip-inner absolute inset-0">
       <!-- 正面：时钟 -->
@@ -118,14 +120,14 @@ const words = pickRandomWords();
         <p
           class="absolute bottom-0 left-0 right-0 text-center text-[10px] text-neutral-500 leading-none"
         >
-          点击翻转 · 随机六个 N2 单词
+          点击翻转 · 随机六个 N5～N2 单词
         </p>
       </div>
 
       <!-- 背面：翻过来时随机抽的六个单词 -->
       <!-- overflow-y-auto：窄一点的屏幕（md 那一档卡片本身很挤）放不下时可以滚动，
            总比直接裁掉一整行强 -->
-      <!-- pt-4（16px）：卡片标题「JLPT N2」紧贴舞台上沿，不留白的话单词会直接顶到标题上。
+      <!-- pt-4（16px）：卡片标题紧贴舞台上沿，不留白的话单词会直接顶到标题上。
            矮卡片放不下时由下面的 data-density 规则把这块留白收窄 -->
       <div class="flip-face flip-back flex flex-col overflow-y-auto pt-4">
         <!--
@@ -135,11 +137,11 @@ const words = pickRandomWords();
         -->
         <ul
           id="wordList"
-          class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-0.5 flex-1 content-start lg:content-center"
+          class="grid grid-cols-2 lg:grid-cols-3 gap-x-2.5 gap-y-0.5 flex-1 content-start lg:content-center"
         >
           {
             words.map((word) => (
-              <li class="flex flex-col leading-none">
+              <li class="relative flex flex-col leading-none">
                 <span class="j-line text-[16px] leading-[1.05]">
                   {/* N2 里有不少长词（如「お待ちどおさま」），断行比溢出好 */}
                   <span data-word class="j-word font-bold break-all">
@@ -157,6 +159,18 @@ const words = pickRandomWords();
                   class="text-[10px] leading-[1.05] text-neutral-500 break-all"
                 >
                   {word.kana} · {word.romaji}
+                </span>
+                {/* 等级标记：词库覆盖 N5～N2 全量，得标出这个词属于哪一级，
+                    备考时才知道难度。
+                    绝对定位在词条右上角——放行内会占横向宽度，而窄列（768 宽时
+                    每列才 92px）本来就不够放「单词+释义」，一挤就折行，
+                    整列多高一截，最后一行就被顶出卡片了。
+                    标记压在词上的问题靠浅色小字解决，不值得为它牺牲布局。 */}
+                <span
+                  data-level
+                  class="j-level absolute -top-0.5 right-0 text-[9px] leading-none text-neutral-600/70"
+                >
+                  {word.level}
                 </span>
               </li>
             ))
@@ -210,6 +224,15 @@ const words = pickRandomWords();
 
   .flip-stage[data-density="sm"] .j-line {
     font-size: 13px;
+  }
+
+  /* 等级标记跟着单词一起降档，不然 13px 的词旁边挂着 10px 的标签会很突兀 */
+  .flip-stage[data-density="md"] .j-level {
+    font-size: 8px;
+  }
+
+  .flip-stage[data-density="sm"] .j-level {
+    font-size: 8px;
   }
 
   /*
