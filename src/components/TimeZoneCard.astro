@@ -50,14 +50,23 @@ const words = pickRandomWords();
     if (!stage) return;
 
     const title = stage.closest(".card")?.querySelector("h2");
+    // 背面放不下时会滚动，拖动滚动不该顺手把卡片翻过去，
+    // 所以记一下按下位置，位移超过几像素就当成「在滚」而不是「在点」。
+    let pointerDownY = 0;
     const flip = () => {
       const flipped = stage.classList.toggle("is-flipped");
-      if (title) title.textContent = flipped ? "每日日语" : "Time zone";
+      if (title) title.textContent = flipped ? "JLPT N2" : "Time zone";
       // 先换词再翻面，转动过程中看到的就是新的一组
       if (flipped) renderWords();
     };
 
-    stage.addEventListener("click", flip);
+    stage.addEventListener("pointerdown", (event) => {
+      pointerDownY = event.clientY;
+    });
+    stage.addEventListener("click", (event) => {
+      if (Math.abs(event.clientY - pointerDownY) > 6) return;
+      flip();
+    });
     stage.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -66,23 +75,35 @@ const words = pickRandomWords();
     });
   }
 
+  // 卡片高度跟着视口走，矮的时候得把字号降一档，不然六个词放不下。
+  function updateDensity() {
+    const stage = document.getElementById("flipStage");
+    if (!stage) return;
+    const height = stage.getBoundingClientRect().height;
+    const density = height <= 64 ? "sm" : height <= 96 ? "md" : "lg";
+    if (stage.dataset.density !== density) stage.dataset.density = density;
+  }
+
   onMount(() => {
     interval = setInterval(updateClock, 1000);
     setupFlip();
+    updateDensity();
+    window.addEventListener("resize", updateDensity);
   });
 
   onCleanup(() => {
     clearInterval(interval);
+    window.removeEventListener("resize", updateDensity);
   });
 </script>
 
 <Card colSpan="lg:col-span-2" rowSpan="md:row-span-2" title="Time zone">
   <div
     id="flipStage"
-    class="flip-stage relative w-full h-[calc(100%-28px)] min-h-[92px] lg:min-h-0 cursor-pointer select-none"
+    class="flip-stage relative w-full h-full min-h-[144px] md:min-h-[188px] lg:min-h-0 cursor-pointer select-none"
     role="button"
     tabindex="0"
-    aria-label="点击翻转查看随机六个日语单词"
+    aria-label="点击翻转查看随机六个 JLPT N2 日语单词"
   >
     <div class="flip-inner absolute inset-0">
       <!-- 正面：时钟 -->
@@ -97,11 +118,11 @@ const words = pickRandomWords();
         <p
           class="absolute bottom-0 left-0 right-0 text-center text-[10px] text-neutral-500 leading-none"
         >
-          点击翻转 · 随机六个日语单词
+          点击翻转 · 随机六个 N2 单词
         </p>
       </div>
 
-      <!-- 背面：当天随机抽的六个单词 -->
+      <!-- 背面：翻过来时随机抽的六个单词 -->
       <!-- overflow-y-auto：窄一点的屏幕（md 那一档卡片本身很挤）放不下时可以滚动，
            总比直接裁掉一整行强 -->
       <div class="flip-face flip-back flex flex-col overflow-y-auto">
@@ -117,13 +138,22 @@ const words = pickRandomWords();
           {
             words.map((word) => (
               <li class="flex flex-col leading-none">
-                <span class="text-[16px] leading-[1.05]">
-                  <span data-word class="font-bold">{word.word}</span>
-                  <span data-meaning class="text-[11px] text-neutral-400 ml-1">
+                <span class="j-line text-[16px] leading-[1.05]">
+                  {/* N2 里有不少长词（如「お待ちどおさま」），断行比溢出好 */}
+                  <span data-word class="j-word font-bold break-all">
+                    {word.word}
+                  </span>
+                  <span
+                    data-meaning
+                    class="j-meaning text-[11px] text-neutral-400 ml-1 break-all"
+                  >
                     {word.meaning}
                   </span>
                 </span>
-                <span data-reading class="text-[10px] leading-[1.05] text-neutral-500">
+                <span
+                  data-reading
+                  class="text-[10px] leading-[1.05] text-neutral-500 break-all"
+                >
                   {word.kana} · {word.romaji}
                 </span>
               </li>
@@ -159,5 +189,24 @@ const words = pickRandomWords();
 
   .flip-back {
     transform: rotateY(180deg);
+  }
+
+  /*
+   * 卡片高度跟着视口走，矮屏笔记本上这张卡只有几十像素高，
+   * 六个词按 16px 排会挤到两行开外，所以按卡片实际高度降一档字号。
+   *
+   * 字号要落在 j-line（单词和释义所在的那一行）上，只改子元素的字号，
+   * 行高还是按父级的 strut 算，降了等于没降。
+   */
+  .flip-stage[data-density="md"] .j-line {
+    font-size: 14px;
+  }
+
+  .flip-stage[data-density="md"] .j-meaning {
+    font-size: 10px;
+  }
+
+  .flip-stage[data-density="sm"] .j-line {
+    font-size: 13px;
   }
 </style>
