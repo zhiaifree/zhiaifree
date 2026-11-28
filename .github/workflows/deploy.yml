@@ -76,6 +76,13 @@ jobs:
     permissions:
       contents: read
     steps:
+      # 必须先 checkout：scp 要传 Caddyfile 和 docker-compose.yml，
+      # 没有 checkout 这两个文件在工作区里不存在，会被静默跳过
+      # （结果就是服务器上的网关配置永远停留在手工上传的那份）。
+      # checkout 会清空工作区，所以放在下载产物之前。
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download static site
         uses: actions/download-artifact@v4
         with:
@@ -167,6 +174,71 @@ jobs:
             docker compose exec -T web sh -c 'rm -rf /usr/share/nginx/html.old' < /dev/null
             rm -rf newhtml site.tar.gz
             echo "[deploy] 静态文件已替换完成（index.html md5 = $LOCAL_MD5）"
+
+            # ===== 网关配置（Caddyfile / docker-compose.yml）=====
+            # 端口映射和反代规则都写在网关配置里，改了必须重建 caddy 容器才生效：
+            #  - ports 映射是容器创建时定的，改了要重建容器
+            #  - Caddyfile 是只读挂载，Caddy 不会自动重载，改了同样要重建
+            # 配置没变就千万别动容器，避免每次发版都重启网关。
+            GW_HASH=$(md5sum Caddyfile docker-compose.yml | md5sum | cut -d" " -f1)
+            OLD_GW_HASH=$(cat .gateway-hash 2>/dev/null || echo "")
+            if [ "$GW_HASH" = "$OLD_GW_HASH" ]; then
+                echo "[deploy] 网关配置未变化，caddy 容器保持不动"
+            else
+                echo "[deploy] 网关配置有变化，先校验 Caddyfile 语法"
+                # 服务器统一用 GHCR 转存的 caddy 镜像（compose 默认值指向 Docker Hub，国内拉不动）
+                export CADDY_IMAGE=ghcr.io/zhiaifree/zhiaifree:caddy-2-alpine
+                if ! docker image inspect "$CADDY_IMAGE" > /dev/null 2>&1; then
+                    echo "[deploy] 本地没有 caddy 镜像，从 GHCR 拉取"
+                    docker pull "$CADDY_IMAGE"
+                fi
+                # 用一次性容器校验语法，别把写错的 Caddyfile 带上线
+                if ! docker run --rm -e DOMAIN="$DOMAIN" \
+                        -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+                        "$CADDY_IMAGE" \
+                        caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > /tmp/caddy_validate.log 2>&1; then
+                    echo "错误：Caddyfile 语法校验失败，网关未改动："
+                    cat /tmp/caddy_validate.log
+                    exit 1
+                fi
+                echo "[deploy] Caddyfile 语法校验通过，重建 caddy 容器"
+                # --no-deps：只动 caddy，别碰 web。web 容器里的站点文件是热替换进去的，
+                # 一旦 compose 认为 web 的配置变了而重建它，站点内容会被镜像里的版本覆盖。
+                docker compose up -d --no-deps caddy
+                sleep 3
+                # 注意：grep 没匹配到会返回非 0，set -e 下会直接退出脚本，
+                # 所以要先存进变量再判断，别把错误信息吞掉
+                CADDY_STATE=$(docker compose ps --status=running caddy 2>/dev/null || true)
+                if ! echo "$CADDY_STATE" | grep -q "blog-caddy-1"; then
+                    echo "错误：caddy 容器没能正常启动："
+                    docker compose logs --tail=30 caddy
+                    exit 1
+                fi
+                # 直连网关探测。注意要用 --resolve 让 SNI 正确（Host 头只影响 HTTP 层匹配，
+                # SNI 才决定 Caddy 用哪张证书），否则会拿到 TLS internal error
+                # curl 连不上时 -w 仍会输出 000，再叠加 || echo 000 会变成 000000，
+                # 所以这里用 || true 兜住退出码，单独判断状态码字符串
+                CODE=$(curl -sS -k --max-time 10 -o /dev/null -w "%{http_code}" --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" 2>/dev/null || true)
+                if [ -z "$CODE" ] || [ "$CODE" = "000" ]; then
+                    echo "错误：网关重建后没有响应："
+                    docker compose logs --tail=30 caddy
+                    exit 1
+                fi
+                echo "[deploy] 网关重建完成（443 探测返回 $CODE）"
+                # 逐个探测对外端口：502 说明反代规则已生效、只是后端服务没起（属正常），
+                # 000 才是端口映射没生效
+                for P in 3000 3001 3002; do
+                    PCODE=$(curl -sS -k --max-time 10 -o /dev/null -w "%{http_code}" --resolve "$DOMAIN:$P:127.0.0.1" "https://$DOMAIN:$P/" 2>/dev/null || true)
+                    if [ -z "$PCODE" ] || [ "$PCODE" = "000" ]; then
+                        echo "错误：对外端口 $P 没有监听，端口映射未生效"
+                        docker compose ps caddy
+                        exit 1
+                    fi
+                    echo "[deploy] 对外端口 $P 探测返回 $PCODE"
+                done
+                echo "$GW_HASH" > .gateway-hash
+            fi
+
             docker compose ps
 
       # 端到端校验：走公网域名确认新版本真的上线了
