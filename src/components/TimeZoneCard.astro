@@ -1,22 +1,18 @@
 ---
 import { getCurrentTimeInItaly, formatTimeForItaly } from "../lib/helpers";
 import Card from "./Card/index.astro";
-import { pickDailyWords, shanghaiDateKey } from "../lib/japaneseWords";
+import { pickRandomWords } from "../lib/japaneseWords";
 
-// 背面那六个单词：用当天日期当种子抽。
-// 服务端渲染的和浏览器里算出来的是同一组（同一天、同一时区）。
-const now = new Date();
-const dateKey = shanghaiDateKey(now);
-const words = pickDailyWords(now);
+// 背面那六个单词：服务端先渲染一组，浏览器里每次翻到背面都会重抽
+const words = pickRandomWords();
 ---
 
 <script>
   import { onCleanup, onMount } from "solid-js";
   import { formatTimeForItaly } from "../lib/helpers";
-  import { pickDailyWords, shanghaiDateKey } from "../lib/japaneseWords";
+  import { pickRandomWords } from "../lib/japaneseWords";
 
   let interval: ReturnType<typeof setInterval>;
-  let wordsInterval: ReturnType<typeof setInterval>;
 
   function updateClock() {
     const timeDisplay = document.getElementById("timeDisplay");
@@ -28,7 +24,27 @@ const words = pickDailyWords(now);
     }
   }
 
-  // 翻面：点一下正反面互换，卡片标题也跟着换
+  // 重新抽一组词填进列表
+  function renderWords() {
+    const list = document.getElementById("wordList");
+    if (!list) return;
+
+    const items = list.querySelectorAll("li");
+    pickRandomWords().forEach((word, index) => {
+      const item = items[index];
+      if (!item) return;
+
+      const text = item.querySelector("[data-word]");
+      const meaning = item.querySelector("[data-meaning]");
+      const reading = item.querySelector("[data-reading]");
+      if (text) text.textContent = word.word;
+      if (meaning) meaning.textContent = word.meaning;
+      if (reading) reading.textContent = `${word.kana} · ${word.romaji}`;
+    });
+  }
+
+  // 翻面：点一下正反面互换，卡片标题也跟着换。
+  // 每次翻到背面都重抽一组单词，所以这一组是随翻随变的。
   function setupFlip() {
     const stage = document.getElementById("flipStage");
     if (!stage) return;
@@ -37,6 +53,8 @@ const words = pickDailyWords(now);
     const flip = () => {
       const flipped = stage.classList.toggle("is-flipped");
       if (title) title.textContent = flipped ? "每日日语" : "Time zone";
+      // 先换词再翻面，转动过程中看到的就是新的一组
+      if (flipped) renderWords();
     };
 
     stage.addEventListener("click", flip);
@@ -48,44 +66,13 @@ const words = pickDailyWords(now);
     });
   }
 
-  // 跨过零点换一组单词：日期变了就按新日期重抽
-  function renderDailyWords() {
-    const stage = document.getElementById("flipStage");
-    const list = document.getElementById("wordList");
-    if (!stage || !list) return;
-
-    const now = new Date();
-    const key = shanghaiDateKey(now);
-    // 已经是今天抽出来的那组，不用重画
-    if (stage.dataset.dateKey === key) return;
-
-    const items = list.querySelectorAll("li");
-    pickDailyWords(now).forEach((word, index) => {
-      const item = items[index];
-      if (!item) return;
-
-      const text = item.querySelector("[data-word]");
-      const meaning = item.querySelector("[data-meaning]");
-      const reading = item.querySelector("[data-reading]");
-      if (text) text.textContent = word.word;
-      if (meaning) meaning.textContent = word.meaning;
-      if (reading) reading.textContent = `${word.kana} · ${word.romaji}`;
-    });
-
-    stage.dataset.dateKey = key;
-  }
-
   onMount(() => {
     interval = setInterval(updateClock, 1000);
     setupFlip();
-    renderDailyWords();
-    // 每分钟看一眼日期，跨过零点就换一组
-    wordsInterval = setInterval(renderDailyWords, 60 * 1000);
   });
 
   onCleanup(() => {
     clearInterval(interval);
-    clearInterval(wordsInterval);
   });
 </script>
 
@@ -95,8 +82,7 @@ const words = pickDailyWords(now);
     class="flip-stage relative w-full h-[calc(100%-28px)] min-h-[92px] lg:min-h-0 cursor-pointer select-none"
     role="button"
     tabindex="0"
-    aria-label="点击翻转查看每日日语单词"
-    data-date-key={dateKey}
+    aria-label="点击翻转查看随机六个日语单词"
   >
     <div class="flip-inner absolute inset-0">
       <!-- 正面：时钟 -->
@@ -111,7 +97,7 @@ const words = pickDailyWords(now);
         <p
           class="absolute bottom-0 left-0 right-0 text-center text-[10px] text-neutral-500 leading-none"
         >
-          点击翻转 · 每日六个日语单词
+          点击翻转 · 随机六个日语单词
         </p>
       </div>
 

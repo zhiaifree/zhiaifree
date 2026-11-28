@@ -1,10 +1,8 @@
 /**
- * 首页「Time zone」卡片背面的每日日语单词。
+ * 首页「Time zone」卡片背面的日语单词。
  *
- * 需求是「每天随机换六个单词」，这里刻意不接外部接口：
- * 上游额度按天计，接接口只会多一个会挂的依赖。
- * 改成用日期当种子在本地词库里抽，同一天内所有人看到的都一样，
- * 过了零点自动换一组。
+ * 词库放在本地，不接外部接口：上游额度按天计，接接口只会多一个会挂的依赖。
+ * 卡片每次翻到背面就重新抽一组，所以这组词是「随翻随变」的。
  */
 
 export interface JapaneseWord {
@@ -195,55 +193,16 @@ export const JAPANESE_WORDS: JapaneseWord[] = [
 ];
 
 /**
- * 取上海时区的日期键（YYYY-MM-DD）。
- * 卡片上的时钟用的也是 Asia/Shanghai，用同一个时区才不会
- * 「页面已经翻篇、时钟还没翻篇」。
- */
-export function shanghaiDateKey(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-
-  const get = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-/** FNV-1a：把日期键变成一个稳定的种子 */
-function hashSeed(text: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-/** mulberry32：种子固定就固定的小随机数发生器 */
-function createRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/**
- * 按日期抽词：同一天内结果固定，跨过零点自动换一组。
+ * 随机抽 count 个词：每次调用结果都不一样。
+ * 卡片每次翻到背面就重新抽一组，所以这组词是「随翻随变」的。
+ *
  * 用部分 Fisher-Yates：只洗前 count 个位置就够，不用整份洗。
  */
-export function pickDailyWords(date: Date, count = 6): JapaneseWord[] {
-  const random = createRandom(hashSeed(shanghaiDateKey(date)));
+export function pickRandomWords(count = 6): JapaneseWord[] {
   const pool = [...JAPANESE_WORDS];
 
   for (let i = 0; i < count && i < pool.length; i++) {
-    const j = i + Math.floor(random() * (pool.length - i));
+    const j = i + Math.floor(Math.random() * (pool.length - i));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
