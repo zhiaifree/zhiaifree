@@ -183,21 +183,38 @@
   }
   .mona-stage {
     position: relative;
-    height: 92px;
+    height: 73px; /* 猫头露出高度（86 单位 × 0.85），刚好卡住下巴 */
     overflow: hidden;
   }
   .mona {
     position: absolute;
     left: 50%;
-    margin-left: -130px; /* 猫固定在条中央 */
-    bottom: -18px; /* 色条那条线落在舞台底边，猫身被裁掉 */
+    width: 221px; /* 260 单位 × 0.85 */
+    height: 88px; /* 104 单位 × 0.85 */
+    margin-left: -110px; /* 猫固定在条中央 */
+    bottom: -15px; /* 色条那条线落在舞台底边，猫身被裁掉 */
   }
   .mona-strip {
     display: flex;
     height: 4px;
+    /* 参考图里色条只有猫宽的 1.7 倍左右，太长会横穿右侧的萨摩耶 */
+    width: 200px;
+    margin: 0 auto; /* 与猫同轴 */
   }
   .mona-strip span {
     flex: 1;
+  }
+
+  /* 桌面端：猫从正文流里拿出来，浮在卡片上半部分。
+     否则它会占掉一整块高度，把「你好/简介」和萨摩耶整块往下挤；
+     负偏移让猫头卡进卡片顶边和正文之间的空档，色条正好落在简介上方。 */
+  @media (min-width: 768px) {
+    .mona-divider {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -12px;
+      margin: 0;    }
   }
 </style>
 
