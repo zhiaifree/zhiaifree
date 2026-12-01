@@ -1,166 +1,26 @@
 ---
 // GitHub 首页同款「Mona 猫头 + 彩色分隔条」
-// - 猫头是按参考图逐像素测点后手绘重制的 SVG，不搬运 GitHub 的素材文件（版权原因）
-// - 行为：鼠标移动时猫头跟着转头、视线跟随指针；静止时呼吸 + 随机眨眼
+// - 猫头是 GitHub 官方的那只 Mona：three.js + 官方 mona-smile.glb + 官方自定义 shader
+//   （模型、材质、shader 全部照搬 GitHub 首页 bundle 的实现，详见 src/lib/mona/）
+// - 行为：鼠标移动时猫头跟着转头、视线跟随指针
 // - 交互半径与阻尼参考 GitHub 的 MonaCanvas（face 模式）：指针越偏离中心转得越多，
 //   超出作用半径回正，用指数阻尼做跟手但不掉帧的跟随
+// - 浏览器不支持 WebGL 时退回到 GitHub 官方的静态图（他们也是这么兜底的）
 ---
 
 <div class="mona-divider" data-mona-divider aria-hidden="true">
   <!-- 猫舞台：底边贴住色条顶端，超出部分裁掉（像躲在条后面） -->
   <div class="mona-stage">
-    <svg
-      class="mona"
-      viewBox="0 0 260 104"
-      width="260"
-      height="104"
-      focusable="false"
-    >
-      <defs>
-        <linearGradient id="mona-face-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffcbeb"></stop>
-          <stop offset="0.5" stop-color="#f9a6ac"></stop>
-          <stop offset="1" stop-color="#f19691"></stop>
-        </linearGradient>
-        <radialGradient id="mona-iris-grad" cx="0.46" cy="0.28" r="0.86">
-          <stop offset="0" stop-color="#b6a7e6"></stop>
-          <stop offset="0.22" stop-color="#6a54c6"></stop>
-          <stop offset="0.62" stop-color="#3a2878"></stop>
-          <stop offset="1" stop-color="#2c1d55"></stop>
-        </radialGradient>
-        <clipPath id="mona-eye-l">
-          <ellipse cx="43.6" cy="58.9" rx="12.2" ry="14.8"></ellipse>
-        </clipPath>
-        <clipPath id="mona-eye-r">
-          <ellipse cx="93.4" cy="58.9" rx="12.2" ry="14.8"></ellipse>
-        </clipPath>
-      </defs>
-
-      <!-- 飘动的小方块：GitHub 首页同款装饰，颜色取自首页色条 -->
-      <g class="mona-particles">
-        <g class="mona-particle" fill="#0377FF">
-          <rect x="42" y="20" width="7" height="7"></rect>
-        </g>
-        <g class="mona-particle" fill="#0FBF3E">
-          <rect x="30" y="34" width="5" height="5"></rect>
-        </g>
-        <g class="mona-particle" fill="#C898FD">
-          <rect x="211" y="22" width="7" height="7"></rect>
-        </g>
-        <g class="mona-particle" fill="#FF80D2">
-          <rect x="223" y="36" width="5" height="5"></rect>
-        </g>
-      </g>
-
-      <!-- 猫身整体右移 70，给两侧的装饰方块让位 -->
-      <g transform="translate(70 0)">
-      <g class="mona-head">
-        <!-- 兜帽（深藏青）：两只圆耳 + 中间微微下凹的发际 -->
-        <path
-          class="mona-hood"
-          fill="#1e162b"
-          d="M0,104 L0,58 C0.5,40 1,24 2.2,15.9 C3,9 3.6,3 5.7,0 C7.4,-1 10.4,-1 12.4,0 C15.5,1.5 18,2.6 20.4,3.4 C24,4.8 28,6.6 31.7,7.9 C35,9 38,10.2 41,10.2 C45,10.2 48,8.6 52,8.4 C57,8.2 62,8.2 67,8.6 C71,9 75,10.2 79,10.2 C83,10.2 87,9.4 91,8.4 C94,7.6 97,6 99.6,4.5 C102,3.2 104,2.4 105.3,2.3 C107.5,0.6 109.5,-0.6 110.8,0 C113,1 114.6,1 116.6,1.1 C118,2.4 118.6,7 118.8,13.6 C119.3,24 119.8,40 120,58 L120,104 Z"
-        ></path>
-
-        <g class="mona-face">
-          <!-- 脸：顶部两段圆弧（猫脸的额头），下方逐渐收成下巴 -->
-          <path
-            class="mona-cheek"
-            fill="url(#mona-face-grad)"
-            d="M21.5,104 L21.5,81.5 C19.5,77 17.5,74.5 17,72.4 C15,68 13.6,63 13.6,58.9 C13.6,53 14,49.5 14.7,47.5 C15.4,43.5 16.5,39.5 18.1,36.2 C19.5,33.5 21,32 22.6,31.7 C25,31.2 28,30.4 31.7,29.4 C33.5,28.5 35.5,28 37.3,28.3 C40,28.8 42.5,30 45.3,30.6 C48,30.9 51,31 54.3,31.2 C57,31.4 59,32 61.1,32.3 C64,32.6 68,32.6 72.4,32.3 C76,32 79.5,31.2 82.7,31.2 C85.5,30.4 88,29.3 90.6,29.4 C93.5,29.5 96.5,30 99.6,30.6 C102.5,31.2 104.5,32.4 106.4,33.9 C108,36.5 109.5,38.5 110.9,40.8 C112,43 113.2,45 113.2,47.5 C114.5,51 115.5,55 115.5,58.9 C116.2,63 116.6,67 116.6,70.1 C116,75.5 114,80.5 112.1,83.8 L112.1,104 Z"
-          ></path>
-
-          <g class="mona-eyes">
-            <!-- 眼窝（淡紫灰）：虹膜在眼窝里滑动，就是「看向鼠标」 -->
-            <ellipse
-              class="mona-socket"
-              cx="43.6"
-              cy="58.9"
-              rx="12.2"
-              ry="14.8"
-              fill="#ded3ed"></ellipse>
-            <ellipse
-              class="mona-socket"
-              cx="93.4"
-              cy="58.9"
-              rx="12.2"
-              ry="14.8"
-              fill="#ded3ed"></ellipse>
-
-            <g clip-path="url(#mona-eye-l)">
-              <g class="mona-iris">
-                <ellipse
-                  cx="45.4"
-                  cy="58.9"
-                  rx="9.05"
-                  ry="12.4"
-                  fill="url(#mona-iris-grad)"></ellipse>
-                <ellipse
-                  cx="48.4"
-                  cy="54"
-                  rx="4"
-                  ry="3"
-                  fill="#fff"
-                  transform="rotate(-28 48.4 54)"></ellipse>
-              </g>
-            </g>
-            <g clip-path="url(#mona-eye-r)">
-              <g class="mona-iris">
-                <ellipse
-                  cx="93.8"
-                  cy="58.9"
-                  rx="9.05"
-                  ry="12.4"
-                  fill="url(#mona-iris-grad)"></ellipse>
-                <ellipse
-                  cx="95.8"
-                  cy="54"
-                  rx="4"
-                  ry="3"
-                  fill="#fff"
-                  transform="rotate(-28 95.8 54)"></ellipse>
-              </g>
-            </g>
-
-            <!-- 眨眼时露出的眼皮线 -->
-            <path
-              class="mona-lid"
-              d="M33.6,58.9 Q43.6,64.6 53.6,58.9"
-              fill="none"
-              stroke="#5b4a7d"
-              stroke-width="2"
-              stroke-linecap="round"
-              opacity="0"></path>
-            <path
-              class="mona-lid"
-              d="M83.4,58.9 Q93.4,64.6 103.4,58.9"
-              fill="none"
-              stroke="#5b4a7d"
-              stroke-width="2"
-              stroke-linecap="round"
-              opacity="0"></path>
-          </g>
-
-          <g class="mona-smile">
-            <ellipse
-              class="mona-nose"
-              cx="70.8"
-              cy="74.1"
-              rx="2.4"
-              ry="2"
-              fill="#1e162b"></ellipse>
-            <path
-              class="mona-mouth"
-              d="M58.9,81.7 Q67,86.6 74.7,81.7"
-              fill="none"
-              stroke="#523744"
-              stroke-width="1.7"
-              stroke-linecap="round"></path>
-          </g>
-        </g>
-      </g>
-      </g>
-    </svg>
+    <!-- WebGL 兜底图，3D 渲染成功后移除 -->
+    <img
+      class="mona-fallback"
+      data-mona-fallback
+      src="/mona/fallback-monahead.webp"
+      alt=""
+      width="200"
+      height="200"
+    />
+    <canvas class="mona" data-mona-canvas></canvas>
   </div>
 
   <!-- 彩色条：颜色取自 GitHub 首页真实值，4px 高、6 等段 -->
@@ -183,16 +43,29 @@
   }
   .mona-stage {
     position: relative;
-    height: 73px; /* 猫头露出高度（86 单位 × 0.85），刚好卡住下巴 */
+    height: 73px; /* 猫头露出高度，超出部分被裁掉 */
     overflow: hidden;
   }
   .mona {
     position: absolute;
     left: 50%;
-    width: 221px; /* 260 单位 × 0.85 */
-    height: 88px; /* 104 单位 × 0.85 */
+    display: block; /* canvas 默认是 inline，会带出下方的空隙 */
+    width: 221px;
+    /* 画布比露出的舞台高：多出来的下半截被舞台裁掉，
+       正好在下巴位置切断，做出参考图里「猫头探出色条上方」的效果 */
+    height: 92px;
     margin-left: -110px; /* 猫固定在条中央 */
-    bottom: -15px; /* 色条那条线落在舞台底边，猫身被裁掉 */
+    bottom: -19px; /* 色条那条线落在舞台底边，猫身被裁掉 */
+  }
+  .mona-fallback {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 120px;
+    height: 120px;
+    margin-left: -60px;
+    object-fit: contain;
+    object-position: bottom;
   }
   .mona-strip {
     display: flex;
@@ -219,135 +92,58 @@
 </style>
 
 <script>
-  function init(root: HTMLElement) {
+  async function init(root: HTMLElement) {
     if (root.dataset.monaReady) return; // 防重复初始化
     root.dataset.monaReady = "1";
 
-    const stage = root.querySelector<HTMLElement>(".mona-stage")!;
-    const head = root.querySelector<SVGGElement>(".mona-head")!;
-    const face = root.querySelector<SVGGElement>(".mona-face")!;
-    const eyes = root.querySelector<SVGGElement>(".mona-eyes")!;
-    const irises = [...root.querySelectorAll<SVGGElement>(".mona-iris")];
-    const lids = [...root.querySelectorAll<SVGPathElement>(".mona-lid")];
-    const particles = [...root.querySelectorAll<SVGGElement>(".mona-particle")];
+    const canvas = root.querySelector<HTMLCanvasElement>("[data-mona-canvas]");
+    const fallback = root.querySelector<HTMLImageElement>("[data-mona-fallback]");
+    if (!canvas) return;
 
     // 触屏没有鼠标跟随；系统开启「减少动态效果」时也保持静止
     const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // 当前值与目标值分开存，用指数阻尼追赶，转头是「跟手但不生硬」的
-    const cur = { x: 0, y: 0 };
-    const tgt = { x: 0, y: 0 };
-
-    const clamp = (v: number, min: number, max: number) =>
-      Math.min(max, Math.max(min, v));
-
-    function onMove(e: PointerEvent) {
-      const rect = stage.getBoundingClientRect();
-      if (rect.width <= 0) return;
-      const dx = e.clientX - (rect.left + rect.width / 2);
-      const dy = e.clientY - (rect.top + rect.height * 0.5);
-      // 超出作用半径就回正，避免鼠标离得很远时猫还歪着
-      if (Math.hypot(dx, dy) > 720) {
-        tgt.x = 0;
-        tgt.y = 0;
-        return;
-      }
-      // GitHub 的映射方式：偏离中心越远转得越多，整体夹在 ±1
-      tgt.x = clamp(dx / 200, -1, 1);
-      tgt.y = clamp(dy / 260, -1, 1);
+    let stage: import("../lib/mona/mona3d").MonaStage | undefined;
+    try {
+      // three.js 单独打一个 chunk，别把首屏其它脚本一起拖慢
+      const { MonaStage } = await import("../lib/mona/mona3d");
+      stage = new MonaStage({ canvas });
+      await stage.load();
+      stage.start();
+      // 3D 起来了就把静态兜底图撤掉（画布是透明的，两张图会叠在一起）
+      fallback?.remove();
+    } catch (err) {
+      // 没有 WebGL 或者模型加载失败，就留着 GitHub 官方的静态图
+      console.warn("[mona] 3D 渲染不可用，使用静态兜底图", err);
+      return;
     }
+
+    const onMove = (e: PointerEvent) => {
+      stage?.handlePointerMove(e.clientX, e.clientY);
+    };
     if (fine && !reduced) {
       window.addEventListener("pointermove", onMove, { passive: true });
     }
 
-    let nextBlink = performance.now() + 1800;
-    let blinkEnd = 0;
+    const onResize = () => stage?.resize();
+    window.addEventListener("resize", onResize);
 
-    function draw(now: number, dt: number) {
-      const ease = 1 - Math.exp(-7 * dt);
-      cur.x += (tgt.x - cur.x) * ease;
-      cur.y += (tgt.y - cur.y) * ease;
-      const { x, y } = cur;
-
-      // 待机呼吸
-      const breathe = Math.sin(now / 1100);
-
-      // 头：绕脖子（色条那条线）转，GitHub 的 Mona 也是从脖子处转头的
-      head.setAttribute(
-        "transform",
-        `translate(${(x * 4 + breathe * 0.5).toFixed(2)} ${(y * 2.2).toFixed(2)}) rotate(${(x * 7.5).toFixed(2)} 60 92)`,
-      );
-      // 脸相对兜帽轻微平移 + 横向压缩，叠出「转过去」的立体感
-      const squash = 1 - 0.06 * Math.abs(x);
-      face.setAttribute(
-        "transform",
-        `translate(${(x * 2.2).toFixed(2)} ${(y * 1.6).toFixed(2)}) translate(60 58) scale(${squash.toFixed(3)} 1) translate(-60 -58)`,
-      );
-      // 眼窝整体跟着挪一点
-      eyes.setAttribute(
-        "transform",
-        `translate(${(x * 1.6).toFixed(2)} ${(y * 1).toFixed(2)})`,
-      );
-
-      // 眨眼：虹膜压扁 + 眼皮线淡入
-      let lidK = 0;
-      if (now >= nextBlink) {
-        blinkEnd = now + 140;
-        nextBlink = now + 2200 + Math.random() * 3200;
-      }
-      if (now < blinkEnd) {
-        const t = (now - (blinkEnd - 140)) / 140;
-        lidK = Math.sin(Math.PI * t);
-      }
-      const eyeScale = (1 - 0.9 * lidK).toFixed(3);
-      for (const iris of irises) {
-        iris.setAttribute(
-          "transform",
-          `translate(${(x * 2.6).toFixed(2)} ${(y * 1.8).toFixed(2)}) scale(1 ${eyeScale})`,
-        );
-      }
-      for (const lid of lids) {
-        lid.setAttribute("opacity", lidK.toFixed(2));
-      }
-
-      // 小方块上下飘
-      particles.forEach((p, i) => {
-        const phase = now / (900 + i * 140) + i * 1.7;
-        p.setAttribute(
-          "transform",
-          `translate(0 ${(Math.sin(phase) * 3).toFixed(2)})`,
-        );
-      });
-    }
-
-    let last = performance.now();
-    let rafId = requestAnimationFrame(function tick(t: number) {
-      const dt = Math.min((t - last) / 1000, 0.05);
-      last = t;
-      draw(t, dt);
-      rafId = requestAnimationFrame(tick);
-    });
-
+    // 页面切到后台时停掉渲染循环，省电也省 GPU
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        cancelAnimationFrame(rafId);
+        stage?.stop();
       } else {
-        last = performance.now();
-        rafId = requestAnimationFrame(function tick(t: number) {
-          const dt = Math.min((t - last) / 1000, 0.05);
-          last = t;
-          draw(t, dt);
-          rafId = requestAnimationFrame(tick);
-        });
+        stage?.start();
       }
     });
 
-    // 调试入口：手动推进一帧（自动化验证/排查用，生产环境由 rAF 驱动）
-    (root as any)._monaStep = (x = 0, y = 0) => {
-      tgt.x = x;
-      tgt.y = y;
-      draw(performance.now(), 0.2);
+    // 调试入口：手动指定猫头看向的方向（自动化验证/排查用）
+    (root as any)._monaStage = stage;
+    (root as any)._monaLook = (x = 0, y = 0) => {
+      const s = (root as any)._monaStage;
+      s.facingPosTarget.set(x, y);
+      s.hasFacePointer = true;
     };
   }
 

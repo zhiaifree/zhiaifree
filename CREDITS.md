@@ -1,5 +1,20 @@
 # 数据来源与致谢
 
+## 首页猫头（Mona）
+
+首页 IntroCard 里那只跟随鼠标转头的猫，是 **GitHub 官方那只 Mona**：
+
+- 模型 `public/mona/mona-smile.glb`、兜底图 `public/mona/fallback-monahead.webp`
+  取自 [github.githubassets.com](https://github.githubassets.com/) 的公开资源，
+  版权归 GitHub, Inc. 所有；这里仅作个人博客的展示用途。
+- 自定义着色器（次表面散射、脸颊渐变、触手弯曲等）见 `src/lib/mona/shaders.ts`，
+  是从 GitHub 首页打包产物 `landing-pages-*.js` 的模板字面量里原样抽取的，
+  其中的 2D simplex noise 来自 [Ashima Arts](https://github.com/stegu/webgl-noise)（MIT License）。
+- 交互逻辑（指针偏移 → 偏航/俯仰、作用半径、指数阻尼）同样是照 GitHub 的
+  `MonaCanvas`（face 模式）移植的，取景方式为了适配卡片做了改动。
+
+## 日语单词数据
+
 首页「Time zone」卡片背面的日语单词来自下面这些开源词库。它们都是 **CC BY-SA 4.0**，
 再分发与改编需要保留出处，本仓库按同样协议使用这些数据。
 

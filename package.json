@@ -40,10 +40,12 @@
     "motion": "^10.18.0",
     "reading-time": "^1.5.0",
     "solid-js": "^1.9.2",
-    "svelte": "^5.15.0"
+    "svelte": "^5.15.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/d3": "^7.4.3",
+    "@types/three": "^0.187.0",
     "@unocss/astro": "^0.63.4",
     "@unocss/postcss": "^0.63.4",
     "@unocss/preset-uno": "^0.63.4",
