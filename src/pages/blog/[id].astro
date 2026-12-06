@@ -80,7 +80,7 @@ console.log('headings', entry, id)
 
   /* 只作用于正文里的链接，不要影响页面上的其它链接（如底部备案信息） */
   article a {
-    color: #1a0dab;
+    color: var(--content-link);
     text-decoration: none;
   }
 
@@ -97,13 +97,13 @@ console.log('headings', entry, id)
   blockquote {
     margin: 20px 0;
     padding-left: 15px;
-    border-left: 5px solid #ccc;
+    border-left: 5px solid var(--quote-border);
   }
 
   pre,
   code {
     font-family: 'Courier New', monospace;
-    background-color: #f4f4f4;
+    background-color: var(--code-bg);
     border-radius: 5px;
   }
 
@@ -115,7 +115,7 @@ console.log('headings', entry, id)
   code {
     padding: 2px 4px;
     font-size: 90%;
-    color: #d63384;
+    color: var(--code-text);
   }
 
   img {
@@ -132,6 +132,6 @@ console.log('headings', entry, id)
   td {
     text-align: left;
     padding: 8px;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--rule);
   }
 </style>
