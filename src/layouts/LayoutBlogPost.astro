@@ -14,15 +14,15 @@ const { title, description, pubDate, minutesRead, url } = Astro.props;
 ---
 
 <BasicLayout slug={url} page="blog" title={title} description={description}>
-  <main class="mx-auto max-w-3xl w-full h-screen p-8 text-neutral-100">
+  <main class="mx-auto max-w-3xl w-full h-screen p-8 text-[color:var(--text-1)]">
     <a
       href="/blog"
-      class="text-white bg-neutral-900 hover:bg-neutral-800 px-4 py-2 border-1 border-solid border-neutral-600 rounded-lg mb-8"
+      class="text-[color:var(--text-1)] bg-[color:var(--surface)] hover:bg-[color:var(--surface-hover)] px-4 py-2 border-1 border-solid border-[color:var(--surface-border)] rounded-lg mb-8"
       >Back</a
     >
     <div class="my-10">
       <h1 class="text-5xl font-semibold">{title}</h1>
-      <div class="flex justify-between pt-4 text-gray-500 text-sm">
+      <div class="flex justify-between pt-4 text-[color:var(--text-4)] text-sm">
         <p>{formatDate(pubDate)}</p>
         <p>{minutesRead}</p>
       </div>

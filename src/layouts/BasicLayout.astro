@@ -1,6 +1,7 @@
 ---
 import { LINKS } from "../lib/constants";
 import ICPInfo from "../components/ICPInfo.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
 
 interface Props {
   title: string;
@@ -85,6 +86,24 @@ const schema =
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#111111" />
     <meta name="generator" content={Astro.generator} />
+    <!--
+      明暗主题：样式生效之前先把 light 类打到 <html> 上，
+      否则刷新时会先按默认深色渲染一帧再切过来，看着会闪一下。
+      没手动选过就跟随系统的 prefers-color-scheme。
+    -->
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem("zhiaifree-theme");
+          var light = saved
+            ? saved === "light"
+            : window.matchMedia("(prefers-color-scheme: light)").matches;
+          if (light) document.documentElement.classList.add("light");
+        } catch (e) {
+          /* 隐私模式下读不到 localStorage，忽略即可 */
+        }
+      })();
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="index, follow" />
@@ -120,10 +139,11 @@ const schema =
     <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   </head>
   <body
-    class="bg-darkslate-700 md:h-screen flex flex-col justify-center items-center"
+    class="bg-[color:var(--bg)] text-[color:var(--text)] md:h-screen flex flex-col justify-center items-center transition-colors duration-150"
   >
     <slot name="loader" />
     <slot />
+    <ThemeToggle />
     <ICPInfo />
   </body>
 </html>
@@ -144,6 +164,67 @@ const schema =
     font-style: normal;
     font-display: swap;
     font-weight: 100 1000;
+  }
+
+  /*
+   * 明暗主题。
+   *
+   * 全站只用这一组变量控制颜色，组件里写 text-[color:var(--text-3)] 之类的，
+   * 切换主题时只要换变量，不用给每个元素各写一份亮色/暗色。
+   * 变量名里的数字是「由强到弱」的层级，和原来那套 neutral-100~600 是一一对应的。
+   */
+  :root {
+    color-scheme: dark;
+    --bg: #111111;
+    --bg-blur: rgba(17, 17, 17, 0.8);
+    --card-bg: #171717;
+    --card-border: #2c2c2c;
+    --text: #ffffff;
+    --text-1: #f5f5f5;
+    --text-2: #d4d4d4;
+    --text-3: #a3a3a3;
+    --text-4: #737373;
+    --text-5: #525252;
+    --surface: #171717;
+    --surface-hover: #262626;
+    --surface-border: #525252;
+    --btn-bg: #111827;
+    --btn-text: #e5e7eb;
+    --rise: #f87171;
+    --fall: #4ade80;
+    /* 地图（Globe）：深色下白底深卡，浅色下反过来 */
+    --globe-ocean: #eeeeee;
+    --globe-land: #ffffff;
+    --globe-visited: #e63946;
+    --globe-stroke: #000000;
+    --globe-stroke-soft: #666666;
+  }
+
+  html.light {
+    color-scheme: light;
+    --bg: #f3f4f6;
+    --bg-blur: rgba(243, 244, 246, 0.85);
+    --card-bg: #ffffff;
+    --card-border: #e5e7eb;
+    --text: #111827;
+    --text-1: #1f2937;
+    --text-2: #374151;
+    --text-3: #4b5563;
+    --text-4: #6b7280;
+    --text-5: #9ca3af;
+    --surface: #ffffff;
+    --surface-hover: #f3f4f6;
+    --surface-border: #d1d5db;
+    --btn-bg: #ffffff;
+    --btn-text: #1f2937;
+    --rise: #dc2626;
+    --fall: #15803d;
+    /* 浅色下陆地要压一点灰，否则白底压白卡，地图会看不见 */
+    --globe-ocean: #f9fafb;
+    --globe-land: #d1d5db;
+    --globe-visited: #dc2626;
+    --globe-stroke: #374151;
+    --globe-stroke-soft: #9ca3af;
   }
 
   body {

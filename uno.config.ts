@@ -3,7 +3,17 @@ import { defineConfig, presetUno, presetWebFonts } from "unocss";
 
 export default defineConfig({
   // 动态拼接出来的类名（油价涨跌配色）扫不到，单独兜底
-  safelist: ["text-red-400", "text-green-400", "text-gray-400", "text-gray-500"],
+  safelist: [
+    "text-red-400",
+    "text-green-400",
+    "text-gray-400",
+    "text-gray-500",
+    // 主题变量版的涨跌色（见 src/lib/oilPrice.ts 的 changeClass）
+    "text-[color:var(--rise)]",
+    "text-[color:var(--fall)]",
+    "text-[color:var(--text-3)]",
+    "text-[color:var(--text-4)]",
+  ],
   content: {
     filesystem: [
       // Narrow scope to specific directories

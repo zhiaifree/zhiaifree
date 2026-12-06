@@ -45,8 +45,8 @@ const GlobeComponent = (props: GlobeProps) => {
 
     svg
       .append("circle")
-      .attr("fill", "#EEE")
-      .attr("stroke", "#000")
+      .style("fill", "var(--globe-ocean)")
+      .style("stroke", "var(--globe-stroke)")
       .attr("stroke-width", "0.2")
       .attr("cx", width / 2)
       .attr("cy", height / 2)
@@ -71,10 +71,14 @@ const GlobeComponent = (props: GlobeProps) => {
       .enter()
       .append("path")
       .attr("d", (d: any) => pathGenerator(d as any))
-      .attr("fill", (d: { properties: { name: string } }) =>
-        visitedCountries.includes(d.properties.name) ? "#E63946" : "white",
+      // 陆地颜色走主题变量：深色下是白底深卡，浅色下要反过来，
+      // 不然白底压白底，地图会整个糊掉看不见
+      .style("fill", (d: { properties: { name: string } }) =>
+        visitedCountries.includes(d.properties.name)
+          ? "var(--globe-visited)"
+          : "var(--globe-land)",
       )
-      .style("stroke", "black")
+      .style("stroke", "var(--globe-stroke)")
       .style("stroke-width", 0.3)
       .style("opacity", 0.8);
 
@@ -90,12 +94,12 @@ const GlobeComponent = (props: GlobeProps) => {
       .enter()
       .append("path")
       .attr("d", (d: any) => pathGenerator(d))
-      .attr("fill", (d: { properties: { name: string } }) =>
+      .style("fill", (d: { properties: { name: string } }) =>
         visitedProvinces.includes(normalizeName(d.properties.name))
-          ? "#E63946"
-          : "white",
+          ? "var(--globe-visited)"
+          : "var(--globe-land)",
       )
-      .style("stroke", "#666")
+      .style("stroke", "var(--globe-stroke-soft)")
       .style("stroke-width", 0.4)
       .style("opacity", 0.8)
       .append("title")
@@ -112,8 +116,8 @@ const GlobeComponent = (props: GlobeProps) => {
       .enter()
       .append("path")
       .attr("d", (d: any) => pathGenerator(d))
-      .attr("fill", "none")
-      .style("stroke", "#555")
+      .style("fill", "none")
+      .style("stroke", "var(--globe-stroke-soft)")
       .style("stroke-width", 0.6)
       .style("opacity", 0.8);
 

@@ -118,7 +118,7 @@ const words = pickRandomWords();
           {formatTimeForItaly(getCurrentTimeInItaly())}
         </time>
         <p
-          class="absolute bottom-0 left-0 right-0 text-center text-[10px] text-neutral-500 leading-none"
+          class="absolute bottom-0 left-0 right-0 text-center text-[10px] text-[color:var(--text-4)] leading-none"
         >
           点击翻转 · 随机六个 N5～N2 单词
         </p>
@@ -149,14 +149,14 @@ const words = pickRandomWords();
                   </span>
                   <span
                     data-meaning
-                    class="j-meaning text-[11px] text-neutral-400 ml-1 break-all"
+                    class="j-meaning text-[11px] text-[color:var(--text-3)] ml-1 break-all"
                   >
                     {word.meaning}
                   </span>
                 </span>
                 <span
                   data-reading
-                  class="text-[10px] leading-[1.05] text-neutral-500 break-all"
+                  class="text-[10px] leading-[1.05] text-[color:var(--text-4)] break-all"
                 >
                   {word.kana} · {word.romaji}
                 </span>
@@ -168,7 +168,7 @@ const words = pickRandomWords();
                     标记压在词上的问题靠浅色小字解决，不值得为它牺牲布局。 */}
                 <span
                   data-level
-                  class="j-level absolute -top-0.5 right-0 text-[9px] leading-none text-neutral-600/70"
+                  class="j-level absolute -top-0.5 right-0 text-[9px] leading-none text-[color:var(--text-5)]"
                 >
                   {word.level}
                 </span>

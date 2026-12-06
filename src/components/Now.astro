@@ -69,7 +69,7 @@ const footer = snapshot
       <h2 class="text-xl font-bold leading-tight m-0 z-20">今日油价</h2>
       <a href="https://www.icauto.com.cn/oil/" target="_blank" rel="noreferrer">
         <span
-          class="text-[10px] leading-4 text-gray-500 cursor-pointer"
+          class="text-[10px] leading-4 text-[color:var(--text-4)] cursor-pointer"
           id="oil-subtitle">{subtitle}</span
         >
       </a>
@@ -86,7 +86,7 @@ const footer = snapshot
       rows.map((row) => (
         // subgrid：这一行直接复用父级 grid 的列宽，三行才能竖着对齐
         <li class="grid grid-cols-subgrid col-span-4 items-baseline">
-          <span class="text-neutral-300 mr-1.5">{row.grade}#</span>
+          <span class="text-[color:var(--text-2)] mr-1.5">{row.grade}#</span>
           <span class="font-semibold tabular-nums" data-oil-price={row.grade}>
             {row.price}
           </span>
@@ -98,7 +98,7 @@ const footer = snapshot
             {row.change}
           </span>
           <span
-            class="text-xs text-neutral-400 tabular-nums ml-3"
+            class="text-xs text-[color:var(--text-3)] tabular-nums ml-3"
             data-oil-expected={row.grade}
             title="预计调价后价格（元/升）"
           >
@@ -109,7 +109,9 @@ const footer = snapshot
     }
   </ul>
 
-  <p class="text-[10px] leading-3 text-gray-500 mt-2 m-0" id="oil-footer">
+  <p
+    class="text-[10px] leading-3 text-[color:var(--text-4)] mt-2 m-0"
+    id="oil-footer">
     {footer}
   </p>
 </Card>

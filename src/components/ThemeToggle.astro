@@ -1,0 +1,79 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
+<!--
+  明暗主题切换按钮，固定在页面右上角。
+  深色下显示月亮（当前是深色），浅色下显示太阳，反之亦然。
+-->
+<button
+  type="button"
+  class="theme-toggle fixed top-4 right-4 z-40 h-10 w-10 flex items-center justify-center rounded-full bg-[color:var(--btn-bg)] text-[color:var(--btn-text)] border border-[color:var(--surface-border)] shadow-lg hover:border-primary-500 hover:text-primary-500 transition-colors duration-150 ease-in-out cursor-pointer"
+  data-theme-toggle
+  aria-label="切换明暗色调"
+  title="切换明暗色调"
+>
+  <Icon name="ri:moon-line" class="theme-icon-dark h-5 w-5" />
+  <Icon name="ri:sun-line" class="theme-icon-light h-5 w-5" />
+</button>
+
+<style is:global>
+  /* 默认（深色）下藏起太阳图标，浅色模式反过来 */
+  html:not(.light) .theme-icon-light {
+    display: none;
+  }
+  html.light .theme-icon-dark {
+    display: none;
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = "zhiaifree-theme";
+
+  function currentTheme(): "light" | "dark" {
+    return document.documentElement.classList.contains("light")
+      ? "light"
+      : "dark";
+  }
+
+  function applyTheme(theme: "light" | "dark") {
+    document.documentElement.classList.toggle("light", theme === "light");
+    // 移动端浏览器的地址栏会跟着 body 背景色走
+    const meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (meta) {
+      meta.setAttribute("content", theme === "light" ? "#f3f4f6" : "#111111");
+    }
+  }
+
+  function readSaved(): string | null {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const next = currentTheme() === "light" ? "dark" : "light";
+        applyTheme(next);
+        try {
+          localStorage.setItem(STORAGE_KEY, next);
+        } catch {
+          /* 隐私模式下写不了，下次刷新会退回跟随系统 */
+        }
+      });
+    });
+
+  // 系统主题变了也跟着变——但用户手动选过之后就不再跟随
+  window
+    .matchMedia("(prefers-color-scheme: light)")
+    .addEventListener("change", (event) => {
+      if (readSaved()) return;
+      applyTheme(event.matches ? "light" : "dark");
+    });
+</script>

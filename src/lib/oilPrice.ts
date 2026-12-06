@@ -301,9 +301,10 @@ export function formatCountdown(days: number): string {
 
 /** 涨跌配色：涨红跌绿 */
 export function changeClass(change: number | null | undefined): string {
+  // 涨跌色走主题变量：深色下用浅红/浅绿，浅色下换成深红/深绿才够对比度
   if (change === null || change === undefined || Number.isNaN(change))
-    return "text-gray-500";
-  if (change > 0) return "text-red-400";
-  if (change < 0) return "text-green-400";
-  return "text-gray-400";
+    return "text-[color:var(--text-4)]";
+  if (change > 0) return "text-[color:var(--rise)]";
+  if (change < 0) return "text-[color:var(--fall)]";
+  return "text-[color:var(--text-3)]";
 }
