@@ -1,6 +1,9 @@
 import { type JSX, Show, createEffect, createSignal, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
 
+// 点击后气泡停留多久自动收起
+const AUTO_HIDE_MS = 3000;
+
 type Props = {
   children: JSX.Element;
 };
@@ -15,6 +18,7 @@ function Tooltip(props: Props) {
 
   let triggerRef: HTMLDivElement | undefined;
   let bubbleRef: HTMLDivElement | undefined;
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   const messages = [
     "Hi there!",
@@ -42,12 +46,10 @@ function Tooltip(props: Props) {
     "That's it, I'm done!",
   ];
 
+  // 第 n 次点击显示第 n 条文案，走到最后一条就一直停在那句
   const currentMessage = () => {
-    const count = clickCount();
-    if (count >= messages.length) {
-      return messages[messages.length - 1];
-    }
-    return messages[count];
+    const index = Math.max(clickCount() - 1, 0);
+    return messages[Math.min(index, messages.length - 1)];
   };
 
   // 气泡默认挂在按钮上方；上方空间不够（按钮贴着页面顶部）时翻到下方，
@@ -70,16 +72,31 @@ function Tooltip(props: Props) {
     });
   };
 
+  const hide = () => {
+    setIsVisible(false);
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = undefined;
+    }
+  };
+
   const show = () => {
+    // 再点一次换下一条文案，并重新开始计时
+    setClickCount((count) => count + 1);
     // 先按估算尺寸落位，避免第一帧闪到左上角；挂载后再用真实尺寸校正
     place();
     setIsVisible(true);
     requestAnimationFrame(() => {
       place(bubbleRef?.offsetHeight ?? 40, bubbleRef?.offsetWidth ?? 0);
     });
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(hide, AUTO_HIDE_MS);
   };
 
-  const hide = () => setIsVisible(false);
+  // 组件卸载时别把定时器留在后台
+  onCleanup(() => {
+    if (hideTimer) clearTimeout(hideTimer);
+  });
 
   // 气泡显示期间跟随页面滚动/窗口缩放重新定位
   createEffect(() => {
@@ -94,30 +111,21 @@ function Tooltip(props: Props) {
     });
   });
 
+  // 点气泡以外的任何地方都立刻收起
+  createEffect(() => {
+    if (!isVisible()) return;
+    const onDocClick = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target && triggerRef?.contains(target)) return;
+      hide();
+    };
+    document.addEventListener("click", onDocClick);
+    onCleanup(() => document.removeEventListener("click", onDocClick));
+  });
+
   return (
     <div class="relative inline-block">
-      <div
-        ref={(el) => (triggerRef = el)}
-        onMouseDown={() => {
-          if (isVisible()) {
-            hide();
-            return;
-          }
-          setClickCount((count) => count + 1);
-          show();
-        }}
-        onMouseUp={hide}
-        onMouseLeave={hide}
-        onTouchStart={() => {
-          if (isVisible()) {
-            hide();
-            return;
-          }
-          setClickCount((count) => count + 1);
-          show();
-        }}
-        onTouchEnd={hide}
-      >
+      <div ref={(el) => (triggerRef = el)} onClick={show}>
         {props.children}
       </div>
 
