@@ -132,32 +132,26 @@ const GlobeComponent = (props: GlobeProps) => {
       height: mapContainer?.clientHeight || window.innerHeight,
     });
 
+    // 地球半径：
+    // contain 模式是"完整放进容器"，直径取容器较小的一边（再受 maxSize 限制）；
+    // cover 模式是"铺满容器"，直径取较大的一边，多出来的部分由容器裁掉
     const radiusFor = (width: number, height: number) => {
       const base =
-        fit === "cover" ? maxSize / 2 : Math.min(width, height, maxSize) / 2;
+        fit === "cover"
+          ? Math.max(width, height) / 2
+          : Math.min(width, height, maxSize) / 2;
       return base * zoom;
     };
 
-    // 画布和地球中心的位置：
-    // contain 模式画布就是容器大小，地球摆在正中间；
-    // cover 模式画布按地球基准直径（maxSize）铺，容器把它裁出一块，
-    // 露出的是地球顶部那圈浅色极地，首页卡片压在上面的黑字才看得清
-    const stageFor = (width: number, height: number) => {
-      if (fit === "cover") {
-        return {
-          svgWidth: width,
-          svgHeight: maxSize,
-          cx: width / 2,
-          cy: maxSize / 2,
-        };
-      }
-      return {
-        svgWidth: width,
-        svgHeight: height,
-        cx: width / 2,
-        cy: height / 2,
-      };
-    };
+    // 画布就是容器大小，地球圆心摆在画布正中间，
+    // contain 模式整颗都在画布里，cover 模式会被画布裁掉一圈，
+    // 首页卡片露出的就是地球正中间那一片（去过的省份在中间那侧）
+    const stageFor = (width: number, height: number) => ({
+      svgWidth: width,
+      svgHeight: height,
+      cx: width / 2,
+      cy: height / 2,
+    });
 
     let size = measure();
     let stage = stageFor(size.width, size.height);
