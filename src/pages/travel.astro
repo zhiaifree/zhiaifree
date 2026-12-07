@@ -22,9 +22,13 @@ import BasicLayout from '../layouts/BasicLayout.astro'
   description="A 3d map showing the provinces in China that I have visited so far"
   page="travel"
 >
+  <!--
+    z-10：地球的画布是 relative 定位的，会按 DOM 顺序盖在这个按钮上面，
+    不给它加层级的话点不到（会被画布吃掉点击）
+  -->
   <a
     href="/"
-    class="text-[color:var(--text-1)] absolute bg-[color:var(--surface)] hover:bg-[color:var(--surface-hover)] top-4 left-4 px-4 py-2 border-1 border-solid border-[color:var(--surface-border)] rounded-lg"
+    class="text-[color:var(--text-1)] absolute z-10 bg-[color:var(--surface)] hover:bg-[color:var(--surface-hover)] top-4 left-4 px-4 py-2 border-1 border-solid border-[color:var(--surface-border)] rounded-lg"
     >Back</a
   >
 
