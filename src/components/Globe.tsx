@@ -1,10 +1,10 @@
-import { onMount } from "solid-js";
+import { onCleanup, onMount } from "solid-js";
 import * as d3 from "d3";
 import worldData from "../lib/world.json";
 import chinaData from "../lib/china.json";
 
 interface GlobeProps {
-  /** 地球缩放倍数，1 = 默认大小 */
+  /** 地球缩放倍数，1 = 撑满可用空间 */
   scale?: number;
 }
 
@@ -22,40 +22,76 @@ const GlobeComponent = (props: GlobeProps) => {
   onMount(() => {
     if (!mapContainer) return;
 
-    const width = mapContainer.clientWidth;
-    const height = 500;
+    // 地球最大高度（CSS px）：桌面端沿用原来的 500，
+    // 浏览器放大后可视区变矮，就按可视高度收一收
+    const MAX_HEIGHT = 500;
     const sensitivity = 75;
-    const baseScale = 250;
+    // 额外缩放倍数，1 = 撑满可用空间
+    const zoom = props.scale ?? 1;
+
+    // 当前布局尺寸：尺寸没变就不重画，
+    // 否则 ResizeObserver 会被自己的重排反复触发
+    let layoutWidth = 0;
+    let layoutHeight = 0;
+
+    // 可用空间：宽度取容器实际宽度（跟着页面宽度走），
+    // 高度取可视高度，两者取小的那个作为地球直径，保证地球完整可见
+    const measure = () => {
+      const width = mapContainer?.clientWidth || window.innerWidth;
+      const height = Math.min(MAX_HEIGHT, window.innerHeight);
+      return { width, height };
+    };
+
+    let size = measure();
+    layoutWidth = size.width;
+    layoutHeight = size.height;
 
     let projection = d3
       .geoOrthographic()
-      .scale(baseScale * (props.scale ?? 1))
+      .scale((Math.min(size.width, size.height) / 2) * zoom)
       .center([0, 0])
       .rotate([-100, -35])
-      .translate([width / 2, height / 2]);
+      .translate([size.width / 2, size.height / 2]);
 
-    const initialScale = projection.scale();
     let pathGenerator = d3.geoPath().projection(projection);
 
     let svg = d3
       .select(mapContainer)
       .append("svg")
-      .attr("width", width)
-      .attr("height", height);
+      .attr("width", size.width)
+      .attr("height", size.height);
 
-    svg
+    const sphere = svg
       .append("circle")
       .style("fill", "var(--globe-ocean)")
       .style("stroke", "var(--globe-stroke)")
       .attr("stroke-width", "0.2")
-      .attr("cx", width / 2)
-      .attr("cy", height / 2)
-      .attr("r", initialScale);
+      .attr("cx", size.width / 2)
+      .attr("cy", size.height / 2)
+      .attr("r", projection.scale());
 
     let map = svg.append("g");
 
     const redraw = () => {
       svg.selectAll("path").attr("d", (d: any) => pathGenerator(d as any));
+    };
+
+    // 重新排版：地球重新居中，并按新的可用空间重新放大
+    const relayout = () => {
+      const next = measure();
+      if (next.width === layoutWidth && next.height === layoutHeight) return;
+      layoutWidth = next.width;
+      layoutHeight = next.height;
+      size = next;
+      projection
+        .scale((Math.min(size.width, size.height) / 2) * zoom)
+        .translate([size.width / 2, size.height / 2]);
+      svg.attr("width", size.width).attr("height", size.height);
+      sphere
+        .attr("cx", size.width / 2)
+        .attr("cy", size.height / 2)
+        .attr("r", projection.scale());
+      redraw();
     };
 
     // 世界各国（中国不画，下面用省份边界的详细版代替，避免两层国界线重叠）
@@ -154,10 +190,26 @@ const GlobeComponent = (props: GlobeProps) => {
             redraw();
           }),
       );
+
+    // 浏览器缩放（Ctrl +/-）、拖窗口、手机双指缩放都会改变可视区，
+    // 地球得跟着重新居中并重新放大，否则会被挤到一边还带出横向滚动条
+    const observer = new ResizeObserver(() => relayout());
+    observer.observe(mapContainer);
+    window.addEventListener("resize", relayout);
+    window.visualViewport?.addEventListener("resize", relayout);
+
+    onCleanup(() => {
+      observer.disconnect();
+      window.removeEventListener("resize", relayout);
+      window.visualViewport?.removeEventListener("resize", relayout);
+      rotationTimer.stop();
+    });
   });
 
   return (
-    <div class="flex flex-col text-white justify-center items-center w-full h-full">
+    // min-h-screen：窄屏时 body 不是 h-screen，
+    // 靠它让地球在可视区里上下居中
+    <div class="flex flex-col text-white justify-center items-center w-full h-full min-h-screen">
       <div class="w-full" ref={mapContainer}></div>
     </div>
   );
