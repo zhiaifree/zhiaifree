@@ -4,8 +4,105 @@ import worldData from "../lib/world.json";
 import chinaData from "../lib/china.json";
 
 interface GlobeProps {
-  /** 地球缩放倍数，1 = 撑满可用空间 */
+  /** 缩放倍数，1 = 撑满可用空间 */
   scale?: number;
+  /** 地球直径上限（CSS px），contain 模式下生效 */
+  maxSize?: number;
+  /** contain = 完整放进容器；cover = 铺满容器，超出部分被裁掉 */
+  fit?: "contain" | "cover";
+  /** 外层容器额外的 class，决定它占多大空间 */
+  class?: string;
+}
+
+/**
+ * Douglas-Peucker 抽稀。
+ *
+ * 省界原始数据有两万多个点，浏览器每重绘一次就要把这些路径重新细分一遍，
+ * 这是旋转卡顿的主因。0.05° 的误差在地球尺寸下不到 0.1px，肉眼看不出来，
+ * 但点数能砍到四分之一，绘制开销跟着降一大截。
+ */
+function simplifyRing(ring: number[][], tolerance: number) {
+  if (ring.length < 3) return ring;
+
+  // 跨 180° 经线的环（比如俄罗斯）不能抽稀，否则直线会横穿整张地图
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  for (const point of ring) {
+    if (point[0] < minLon) minLon = point[0];
+    if (point[0] > maxLon) maxLon = point[0];
+  }
+  if (maxLon - minLon > 180) return ring;
+
+  const keep = new Uint8Array(ring.length);
+  keep[0] = 1;
+  keep[ring.length - 1] = 1;
+  const toleranceSq = tolerance * tolerance;
+  const stack: number[] = [0, ring.length - 1];
+
+  while (stack.length) {
+    const end = stack.pop() as number;
+    const start = stack.pop() as number;
+    const [x1, y1] = ring[start];
+    const [x2, y2] = ring[end];
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lengthSq = dx * dx + dy * dy;
+    let maxDistance = -1;
+    let index = -1;
+
+    for (let i = start + 1; i < end; i++) {
+      const [px, py] = ring[i];
+      let t = lengthSq === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / lengthSq;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = x1 + t * dx;
+      const qy = y1 + t * dy;
+      const distance = (px - qx) ** 2 + (py - qy) ** 2;
+      if (distance > maxDistance) {
+        maxDistance = distance;
+        index = i;
+      }
+    }
+
+    if (maxDistance > toleranceSq && index > 0) {
+      keep[index] = 1;
+      stack.push(start, index, index, end);
+    }
+  }
+
+  const simplified = ring.filter((_, i) => keep[i]);
+  // 闭合环的首尾是同一个点，算顶点时要把重复的那个去掉
+  const last = simplified.length - 1;
+  const vertices =
+    simplified.length > 1 &&
+    simplified[0][0] === simplified[last][0] &&
+    simplified[0][1] === simplified[last][1]
+      ? last
+      : simplified.length;
+  // 顶点太少（少于三个）的环在 d3-geo 里会被当成"整个球面"，
+  // 画出来就是一条包住整颗地球的轮廓线
+  if (vertices < 3) return ring;
+  // 偶尔也会把环抽成"反着绕"的形状，同样会被当成整个球面。
+  // 抽稀不该改变面积，面积明显变大就说明抽坏了，这种环保留原始数据
+  const areaOf = (points: number[][]) =>
+    d3.geoArea({ type: "Polygon", coordinates: [points] });
+  if (areaOf(simplified) > areaOf(ring) * 1.5 + 0.001) return ring;
+  return simplified;
+}
+
+function simplifyFeature(feature: any, tolerance: number) {
+  const geometry = feature.geometry;
+  if (!geometry) return feature;
+  const simplifyPolygon = (polygon: number[][][]) =>
+    polygon.map((ring) => simplifyRing(ring, tolerance));
+  let coordinates = geometry.coordinates;
+  if (geometry.type === "Polygon") {
+    coordinates = simplifyPolygon(coordinates);
+  } else if (geometry.type === "MultiPolygon") {
+    coordinates = coordinates.map(simplifyPolygon);
+  } else {
+    return feature;
+  }
+  return { ...feature, geometry: { ...geometry, coordinates } };
 }
 
 const GlobeComponent = (props: GlobeProps) => {
@@ -22,52 +119,71 @@ const GlobeComponent = (props: GlobeProps) => {
   onMount(() => {
     if (!mapContainer) return;
 
-    // 地球最大高度（CSS px）：桌面端沿用原来的 500，
-    // 浏览器放大后可视区变矮，就按可视高度收一收
-    const MAX_HEIGHT = 500;
+    // 抽稀容差（度），0.05° 在地球尺寸下不到 0.1px
+    const TOLERANCE = 0.05;
     const sensitivity = 75;
-    // 额外缩放倍数，1 = 撑满可用空间
     const zoom = props.scale ?? 1;
+    const maxSize = props.maxSize ?? 500;
+    const fit = props.fit ?? "contain";
 
-    // 当前布局尺寸：尺寸没变就不重画，
-    // 否则 ResizeObserver 会被自己的重排反复触发
-    let layoutWidth = 0;
-    let layoutHeight = 0;
+    // 可用空间：跟着容器走，容器多大地球就多大
+    const measure = () => ({
+      width: mapContainer?.clientWidth || window.innerWidth,
+      height: mapContainer?.clientHeight || window.innerHeight,
+    });
 
-    // 可用空间：宽度取容器实际宽度（跟着页面宽度走），
-    // 高度取可视高度，两者取小的那个作为地球直径，保证地球完整可见
-    const measure = () => {
-      const width = mapContainer?.clientWidth || window.innerWidth;
-      const height = Math.min(MAX_HEIGHT, window.innerHeight);
-      return { width, height };
+    const radiusFor = (width: number, height: number) => {
+      const base =
+        fit === "cover" ? maxSize / 2 : Math.min(width, height, maxSize) / 2;
+      return base * zoom;
+    };
+
+    // 画布和地球中心的位置：
+    // contain 模式画布就是容器大小，地球摆在正中间；
+    // cover 模式画布按地球基准直径（maxSize）铺，容器把它裁出一块，
+    // 露出的是地球顶部那圈浅色极地，首页卡片压在上面的黑字才看得清
+    const stageFor = (width: number, height: number) => {
+      if (fit === "cover") {
+        return {
+          svgWidth: width,
+          svgHeight: maxSize,
+          cx: width / 2,
+          cy: maxSize / 2,
+        };
+      }
+      return {
+        svgWidth: width,
+        svgHeight: height,
+        cx: width / 2,
+        cy: height / 2,
+      };
     };
 
     let size = measure();
-    layoutWidth = size.width;
-    layoutHeight = size.height;
+    let stage = stageFor(size.width, size.height);
 
     let projection = d3
       .geoOrthographic()
-      .scale((Math.min(size.width, size.height) / 2) * zoom)
+      .scale(radiusFor(size.width, size.height))
       .center([0, 0])
       .rotate([-100, -35])
-      .translate([size.width / 2, size.height / 2]);
+      .translate([stage.cx, stage.cy]);
 
     let pathGenerator = d3.geoPath().projection(projection);
 
     let svg = d3
       .select(mapContainer)
       .append("svg")
-      .attr("width", size.width)
-      .attr("height", size.height);
+      .attr("width", stage.svgWidth)
+      .attr("height", stage.svgHeight);
 
     const sphere = svg
       .append("circle")
       .style("fill", "var(--globe-ocean)")
       .style("stroke", "var(--globe-stroke)")
       .attr("stroke-width", "0.2")
-      .attr("cx", size.width / 2)
-      .attr("cy", size.height / 2)
+      .attr("cx", stage.cx)
+      .attr("cy", stage.cy)
       .attr("r", projection.scale());
 
     let map = svg.append("g");
@@ -76,52 +192,62 @@ const GlobeComponent = (props: GlobeProps) => {
       svg.selectAll("path").attr("d", (d: any) => pathGenerator(d as any));
     };
 
-    // 重新排版：地球重新居中，并按新的可用空间重新放大
+    // 重新排版：容器尺寸变了（浏览器缩放、拖窗口、手机双指缩放）就重算，
+    // 地球跟着重新居中并重新放大
     const relayout = () => {
       const next = measure();
-      if (next.width === layoutWidth && next.height === layoutHeight) return;
-      layoutWidth = next.width;
-      layoutHeight = next.height;
+      if (next.width === size.width && next.height === size.height) return;
       size = next;
+      stage = stageFor(size.width, size.height);
       projection
-        .scale((Math.min(size.width, size.height) / 2) * zoom)
-        .translate([size.width / 2, size.height / 2]);
-      svg.attr("width", size.width).attr("height", size.height);
+        .scale(radiusFor(size.width, size.height))
+        .translate([stage.cx, stage.cy]);
+      svg.attr("width", stage.svgWidth).attr("height", stage.svgHeight);
       sphere
-        .attr("cx", size.width / 2)
-        .attr("cy", size.height / 2)
+        .attr("cx", stage.cx)
+        .attr("cy", stage.cy)
         .attr("r", projection.scale());
       redraw();
     };
 
     // 世界各国（中国不画，下面用省份边界的详细版代替，避免两层国界线重叠）
-    map
-      .append("g")
-      .attr("class", "countries")
-      .selectAll("path")
-      .data(
-        (worldData.features as any[]).filter(
-          (f) => f.properties.name !== "China",
-        ),
-      )
-      .enter()
-      .append("path")
-      .attr("d", (d: any) => pathGenerator(d as any))
-      // 陆地颜色走主题变量：深色下是白底深卡，浅色下要反过来，
-      // 不然白底压白底，地图会整个糊掉看不见
-      .style("fill", (d: { properties: { name: string } }) =>
-        visitedCountries.includes(d.properties.name)
-          ? "var(--globe-visited)"
-          : "var(--globe-land)",
-      )
-      .style("stroke", "var(--globe-stroke)")
-      .style("stroke-width", 0.3)
-      .style("opacity", 0.8);
+    // 国家之间没有单独交互需求，合并成一条 path，减少 DOM 变更和绘制批次
+    const countryFeatures = (worldData.features as any[])
+      .filter((f) => f.properties.name !== "China")
+      .map((f) => simplifyFeature(f, TOLERANCE));
 
-    // 中国省份：去过的标红，其余白色并画出省界
-    const provinces = (chinaData.features as any[]).filter(
-      (f) => f.properties.name,
-    );
+    const countriesGroup = map.append("g").attr("class", "countries");
+    const countryGroups = [
+      {
+        features: countryFeatures.filter(
+          (f) => !visitedCountries.includes(f.properties.name),
+        ),
+        fill: "var(--globe-land)",
+      },
+      {
+        features: countryFeatures.filter((f) =>
+          visitedCountries.includes(f.properties.name),
+        ),
+        fill: "var(--globe-visited)",
+      },
+    ];
+    for (const group of countryGroups) {
+      if (!group.features.length) continue;
+      countriesGroup
+        .append("path")
+        .datum({ type: "FeatureCollection", features: group.features })
+        // 陆地颜色走主题变量：深色下是白底深卡，浅色下要反过来，
+        // 不然白底压白底，地图会整个糊掉看不见
+        .style("fill", group.fill)
+        .style("stroke", "var(--globe-stroke)")
+        .style("stroke-width", 0.3)
+        .style("opacity", 0.8);
+    }
+
+    // 中国省份：去过的标红，其余白色并画出省界（保留每省一个 path，鼠标悬停还能显示省名）
+    const provinces = (chinaData.features as any[])
+      .filter((f) => f.properties.name)
+      .map((f) => simplifyFeature(f, TOLERANCE));
     map
       .append("g")
       .attr("class", "provinces")
@@ -129,7 +255,6 @@ const GlobeComponent = (props: GlobeProps) => {
       .data(provinces)
       .enter()
       .append("path")
-      .attr("d", (d: any) => pathGenerator(d))
       .style("fill", (d: { properties: { name: string } }) =>
         visitedProvinces.includes(normalizeName(d.properties.name))
           ? "var(--globe-visited)"
@@ -145,20 +270,21 @@ const GlobeComponent = (props: GlobeProps) => {
     const boundaryLines = (chinaData.features as any[]).filter(
       (f) => !f.properties.name,
     );
-    map
-      .append("g")
-      .selectAll("path")
-      .data(boundaryLines)
-      .enter()
-      .append("path")
-      .attr("d", (d: any) => pathGenerator(d))
-      .style("fill", "none")
-      .style("stroke", "var(--globe-stroke-soft)")
-      .style("stroke-width", 0.6)
-      .style("opacity", 0.8);
+    if (boundaryLines.length) {
+      map
+        .append("g")
+        .append("path")
+        .datum({ type: "FeatureCollection", features: boundaryLines })
+        .style("fill", "none")
+        .style("stroke", "var(--globe-stroke-soft)")
+        .style("stroke-width", 0.6)
+        .style("opacity", 0.8);
+    }
 
     // 自动旋转，拖拽时暂停、松手 3 秒后恢复
     const tick = () => {
+      // 页面切到后台就别再烧 CPU 了
+      if (document.hidden) return;
       const rotate = projection.rotate();
       const k = sensitivity / projection.scale();
       projection.rotate([rotate[0] - 1 * k, rotate[1]]);
@@ -191,8 +317,8 @@ const GlobeComponent = (props: GlobeProps) => {
           }),
       );
 
-    // 浏览器缩放（Ctrl +/-）、拖窗口、手机双指缩放都会改变可视区，
-    // 地球得跟着重新居中并重新放大，否则会被挤到一边还带出横向滚动条
+    // 尺寸变化就重新排版：浏览器缩放（Ctrl +/-）会改变可视区，
+    // 地球得跟着重新居中并重新放大
     const observer = new ResizeObserver(() => relayout());
     observer.observe(mapContainer);
     window.addEventListener("resize", relayout);
@@ -207,10 +333,12 @@ const GlobeComponent = (props: GlobeProps) => {
   });
 
   return (
-    // min-h-screen：窄屏时 body 不是 h-screen，
-    // 靠它让地球在可视区里上下居中
-    <div class="flex flex-col text-white justify-center items-center w-full h-full min-h-screen">
-      <div class="w-full" ref={mapContainer}></div>
+    // 外层容器决定占多大空间（travel 页给 min-h-screen 撑满可视区，
+    // 首页卡片则用 h-full 撑满卡片），里面的画布绝对定位铺满它
+    <div
+      class={`relative w-full h-full overflow-hidden ${props.class ?? ""}`}
+    >
+      <div class="absolute inset-0" ref={mapContainer}></div>
     </div>
   );
 };

@@ -59,7 +59,8 @@ const posts = (await getCollection('blog'))?.sort(
       colorText="text-neutral-900"
     >
       <div class="h-full w-full absolute inset-0 -z-10">
-        <Globe client:load scale={1.5} />
+        <!-- fit=cover：地球放大铺满卡片，超出部分被卡片裁掉 -->
+        <Globe client:load scale={1.5} fit="cover" />
       </div>
     </Card>
     <Card

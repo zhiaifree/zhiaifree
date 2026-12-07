@@ -28,5 +28,6 @@ import BasicLayout from '../layouts/BasicLayout.astro'
     >Back</a
   >
 
-  <Globe client:load />
+  <!-- min-h-screen：地球撑满可视区，浏览器缩放时跟着重新居中并放大 -->
+  <Globe client:load class="min-h-screen" />
 </BasicLayout>
