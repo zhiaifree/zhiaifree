@@ -176,8 +176,8 @@ jobs:
             echo "[deploy] 静态文件已替换完成（index.html md5 = $LOCAL_MD5）"
 
             # ===== 网关配置（Caddyfile / docker-compose.yml）=====
-            # 端口映射和反代规则都写在网关配置里，改了必须重建 caddy 容器才生效：
-            #  - ports 映射是容器创建时定的，改了要重建容器
+            # 反代规则和端口映射都写在网关配置里，改了必须重建 caddy 容器才生效：
+            #  - compose 的 ports 映射是容器创建时定的，改了要重建容器
             #  - Caddyfile 是只读挂载，Caddy 不会自动重载，改了同样要重建
             # 配置没变就千万别动容器，避免每次发版都重启网关。
             GW_HASH=$(md5sum Caddyfile docker-compose.yml | md5sum | cut -d" " -f1)
@@ -225,16 +225,27 @@ jobs:
                     exit 1
                 fi
                 echo "[deploy] 网关重建完成（443 探测返回 $CODE）"
-                # 逐个探测对外端口：502 说明反代规则已生效、只是后端服务没起（属正常），
-                # 000 才是端口映射没生效
-                for P in 3000 3001 3002; do
-                    PCODE=$(curl -sS -k --max-time 10 -o /dev/null -w "%{http_code}" --resolve "$DOMAIN:$P:127.0.0.1" "https://$DOMAIN:$P/" 2>/dev/null || true)
-                    if [ -z "$PCODE" ] || [ "$PCODE" = "000" ]; then
-                        echo "错误：对外端口 $P 没有监听，端口映射未生效"
-                        docker compose ps caddy
+                # 逐个探测二级域名：502 说明反代规则已生效、只是后端服务没起（属正常），
+                # 000 说明该二级域名没有 TLS 监听（多半是 DNS 没解析到本机，证书签不下来）。
+                # 证书由 Caddy 启动后异步申请，刚重建时可能还没签好，给它重试一分钟。
+                for SUB in elong baby family; do
+                    HOST="$SUB.$DOMAIN"
+                    SCODE=""
+                    for i in 1 2 3 4 5 6 7 8 9 10; do
+                        SCODE=$(curl -sS -k --max-time 10 -o /dev/null -w "%{http_code}" --resolve "$HOST:443:127.0.0.1" "https://$HOST/" 2>/dev/null || true)
+                        if [ -n "$SCODE" ] && [ "$SCODE" != "000" ]; then
+                            break
+                        fi
+                        echo "[deploy] $HOST 暂未响应（第 $i 次），等 Caddy 签发证书"
+                        sleep 6
+                    done
+                    if [ -z "$SCODE" ] || [ "$SCODE" = "000" ]; then
+                        echo "错误：二级域名 $HOST 没有响应。"
+                        echo "请确认 DNS 已把 $HOST 解析到服务器公网 IP（否则 Let's Encrypt 签不出证书）。"
+                        docker compose logs --tail=30 caddy
                         exit 1
                     fi
-                    echo "[deploy] 对外端口 $P 探测返回 $PCODE"
+                    echo "[deploy] 二级域名 $HOST 探测返回 $SCODE"
                 done
                 echo "$GW_HASH" > .gateway-hash
             fi

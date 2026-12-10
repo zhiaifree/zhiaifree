@@ -8,11 +8,11 @@ GitHub push
          ├─ build       ：抓油价 → pnpm 构建 dist/ → 打包 site.tar.gz
          ├─ deploy      ：上传 site.tar.gz → 服务器 → 换进正在跑的 nginx 容器 → 公网校验
          └─ build-image ：构建 Docker 镜像 → 推送到 GHCR（备用，不阻塞部署）
-用户 ──HTTPS──> Caddy（80/443/3000/3001/3002，全服务器唯一入口）
+用户 ──HTTPS──> Caddy（80/443，全服务器唯一入口）
                  ├─ zhiaifree.cn        → nginx（Astro 静态站点，容器 web）
-                 ├─ zhiaifree.cn:3000   → 宿主机进程 13000（项目 1）
-                 ├─ zhiaifree.cn:3001   → 宿主机进程 13001（项目 2）
-                 └─ zhiaifree.cn:3002   → 宿主机进程 13002（项目 3）
+                 ├─ elong.zhiaifree.cn  → 宿主机进程 13000（项目 1）
+                 ├─ baby.zhiaifree.cn   → 宿主机进程 13001（项目 2）
+                 └─ family.zhiaifree.cn → 宿主机进程 13002（项目 3）
 ```
 
 在原有 nginx 容器前面加了一个 **Caddy** 反向代理容器，由它负责 HTTPS：
@@ -263,12 +263,14 @@ node scripts/build-n2-words.mjs <数据目录>
 
 ## 多项目共用 HTTPS 网关（Node.js 等新项目接入）
 
-Caddy 是全服务器唯一监听 80/443/3000/3001/3002 的进程，所有项目共用它做 HTTPS。证书按域名签发、与端口无关，全部端口复用同一张自动续期的证书：
+Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HTTPS。每个二级域名各自一张证书，Let's Encrypt 自动申请、自动续期：
 
 - `https://zhiaifree.cn` → 博客（web 容器）
-- `https://zhiaifree.cn:3000` → Node 项目 1（宿主机进程，内部监听 13000）
-- `https://zhiaifree.cn:3001` → Node 项目 2（宿主机进程，内部监听 13001）
-- `https://zhiaifree.cn:3002` → Node 项目 3（宿主机进程，内部监听 13002）
+- `https://elong.zhiaifree.cn` → Node 项目 1（宿主机进程，内部监听 13000）
+- `https://baby.zhiaifree.cn` → Node 项目 2（宿主机进程，内部监听 13001）
+- `https://family.zhiaifree.cn` → Node 项目 3（宿主机进程，内部监听 13002）
+
+> 早先是「同域名不同端口」（`zhiaifree.cn:3000/3001/3002`），现已改成二级域名：端口形式的入口不再监听 3000/3001/3002，也不用再单独放行这些端口。
 
 当前方案：Node 项目用**服务器的 Node 环境直接运行**（pm2/systemd/node 均可），不跑容器。Caddy 容器通过 `host.docker.internal`（compose 里已配 `host-gateway`）访问宿主机进程。
 
@@ -280,7 +282,7 @@ Caddy 是全服务器唯一监听 80/443/3000/3001/3002 的进程，所有项目
    app.listen(13000, "0.0.0.0");  // Express 示例
    ```
 
-   - **不能监听 3000/3001/3002**：这三个端口已被 Caddy 占用，会 `EADDRINUSE` 启动失败
+   - **不能监听 80/443**：已被 Caddy 占用，会 `EADDRINUSE` 启动失败
    - **不能只绑 127.0.0.1**：Caddy 容器经网桥访问宿主机，绑 127.0.0.1 会 502
    - 13000/13001/13002 不在安全组放行之列，外部无法直连，只能走 Caddy 的 HTTPS，所以绑 0.0.0.0 是安全的
 2. 启动进程（推荐 pm2，崩溃自动重启 + 开机自启）：
@@ -289,32 +291,31 @@ Caddy 是全服务器唯一监听 80/443/3000/3001/3002 的进程，所有项目
    pm2 start app.js --name project1   # 内部监听 13000
    pm2 save && pm2 startup            # 持久化 + 开机自启
    ```
-3. 云服务器安全组：3000/TCP、3001/TCP 已放行，**新增端口要自己加**（如 3002/TCP）。
+3. DNS 加一条 A 记录：`elong` → 服务器公网 IP（`baby`、`family` 同理）。**证书签发依赖 DNS**：没解析到本机，Let's Encrypt 会签发失败，二级域名直接访问不通。
 
-### 新增一个对外端口要改哪些地方
+### 新增一个二级域名要改哪些地方
 
-以新增 3002 为例，改三处，缺一不可：
+以新增 `grandpa.zhiaifree.cn` 为例，改两处：
 
 | 位置 | 改动 |
 |------|------|
-| `Caddyfile` | 加一段 `{$DOMAIN}:3002 { reverse_proxy host.docker.internal:13002 }` |
-| `docker-compose.yml` | caddy 的 `ports` 加一行 `"3002:3002"` |
-| 云服务器安全组 | 放行对应端口（如 3002/TCP） |
+| `Caddyfile` | 加一段 `grandpa.{$DOMAIN} { reverse_proxy host.docker.internal:13003 }` |
+| DNS | 加 A 记录 `grandpa` → 服务器公网 IP |
 
-> **安全组是独立的一层**，服务器本机 `iptables` 是全放行的（`INPUT ACCEPT`），但云厂商安全组在更外层。没放行的话端口表现为**连接超时**（不是 connection refused），很容易误判成「服务没启动」。
-
-> **改了 compose 的 ports 必须重建容器才生效**：端口映射是在容器创建时定的，`docker compose up -d caddy` 会重建 caddy 容器（`Caddyfile` 是只读挂载，改配置本身不用重建，但端口映射改了就要）。重建只影响 Caddy 容器，博客的 web 容器不受影响。
-
-> **改完记得推送**：`Caddyfile` 和 `docker-compose.yml` 是由 CI 的部署流程同步到服务器的，服务器上的网关配置以仓库为准。部署脚本会比对这两个文件的哈希，**变了才会校验语法并重建 caddy 容器**，没变则完全不碰网关（所以日常发版不会重启网关）。语法校验用的是一次性容器，写错的 `Caddyfile` 不会被带上线。
-
-> **网关配置什么时候会同步**：每次 push 都会走一遍部署流程，但只有 `Caddyfile` / `docker-compose.yml` 的哈希变化时才会重建 caddy。服务器上 `~/blog/.gateway-hash` 记录着当前生效配置的哈希。
+> 域名写成 `xxx.{$DOMAIN}` 而不是写死完整域名：换域名时只要改 GitHub Secrets 里的 `DOMAIN`，所有二级域名会跟着一起换。
+>
+> `docker-compose.yml` 不用动 —— 对外只有 80/443，所有二级域名共用。
 
 ### 注意事项
 
-- **不要**让任何进程/容器监听宿主机的 80/443/3000/3001/3002（会与 Caddy 冲突导致启动失败）
-- 项目未启动时，对应端口访问返回 502，属正常现象
+- **不要**让任何进程/容器监听宿主机的 80/443（会与 Caddy 冲突导致启动失败）
+- 项目未启动时，对应二级域名访问返回 502，属正常现象
 - 若以后某项目改为 Docker 容器运行：容器加入 `shared-apps` 网络（已创建），并把 Caddyfile 对应行改成 `reverse_proxy 容器名:端口` 后推送
 - Node 进程代码无需任何 HTTPS/证书逻辑，保持纯 HTTP
+- **安全组**：现在只需要放行 80/443（证书验证 + 访问）。原来为 3000/3001/3002 开的规则可以删掉了，安全组是独立的一层，服务器本机 `iptables` 是全放行的（`INPUT ACCEPT`），但云厂商安全组在更外层
+- **改了 compose 的 ports 必须重建容器才生效**：端口映射是在容器创建时定的，`docker compose up -d caddy` 会重建 caddy 容器（`Caddyfile` 是只读挂载，改配置本身不用重建，但端口映射改了就要）。重建只影响 Caddy 容器，博客的 web 容器不受影响
+- **改完记得推送**：`Caddyfile` 和 `docker-compose.yml` 是由 CI 的部署流程同步到服务器的，服务器上的网关配置以仓库为准。部署脚本会比对这两个文件的哈希，**变了才会校验语法并重建 caddy 容器**，没变则完全不碰网关（所以日常发版不会重启网关）。语法校验用的是一次性容器，写错的 `Caddyfile` 不会被带上线
+- **网关配置什么时候会同步**：每次 push 都会走一遍部署流程，但只有 `Caddyfile` / `docker-compose.yml` 的哈希变化时才会重建 caddy。服务器上 `~/blog/.gateway-hash` 记录着当前生效配置的哈希
 
 ## 证书自动续期说明
 

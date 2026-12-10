@@ -16,18 +16,20 @@
 	}
 }
 
-# ===== Node.js 项目（宿主机 node 进程，同一域名不同端口对外 HTTPS）=====
-# 对外 3000/3001/3002 由 Caddy 提供 TLS；Node 进程监听宿主机 13000/13001/13002（需绑
-# 0.0.0.0，不能监听 3000/3001/3002——已被 Caddy 占用），Caddy 通过 host.docker.internal 转发
-# 证书按域名签发、与端口无关，全部端口复用同一张自动续期的证书
-{$DOMAIN}:3000 {
+# ===== Node.js 项目（宿主机 node 进程，用二级域名对外 HTTPS）=====
+# Node 进程监听宿主机 13000/13001/13002（必须绑 0.0.0.0，不能绑 127.0.0.1，
+# 否则 Caddy 容器经网桥访问不到），Caddy 通过 host.docker.internal 转发。
+# 对外只保留 80/443 两个入口，不再额外开 3000/3001/3002。
+# 每个二级域名各自一张证书，Let's Encrypt 自动申请、自动续期；
+# 前提是该二级域名已解析到本服务器 IP，否则证书签不下来。
+elong.{$DOMAIN} {
 	reverse_proxy host.docker.internal:13000
 }
 
-{$DOMAIN}:3001 {
+baby.{$DOMAIN} {
 	reverse_proxy host.docker.internal:13001
 }
 
-{$DOMAIN}:3002 {
+family.{$DOMAIN} {
 	reverse_proxy host.docker.internal:13002
 }
