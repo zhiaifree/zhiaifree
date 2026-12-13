@@ -232,7 +232,7 @@ jobs:
                 # 逐个探测二级域名：502 说明反代规则已生效、只是后端服务没起（属正常），
                 # 000 说明该二级域名没有 TLS 监听（多半是 DNS 没解析到本机，证书签不下来）。
                 # 证书由 Caddy 启动后异步申请，刚重建时可能还没签好，给它重试一分钟。
-                for SUB in elong baby family genshin; do
+                for SUB in elong baby family genshin tool; do
                     HOST="$SUB.$DOMAIN"
                     SCODE=""
                     for i in 1 2 3 4 5 6 7 8 9 10; do
