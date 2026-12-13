@@ -204,7 +204,11 @@ jobs:
                 echo "[deploy] Caddyfile 语法校验通过，重建 caddy 容器"
                 # --no-deps：只动 caddy，别碰 web。web 容器里的站点文件是热替换进去的，
                 # 一旦 compose 认为 web 的配置变了而重建它，站点内容会被镜像里的版本覆盖。
-                docker compose up -d --no-deps caddy
+                # --force-recreate 不能省：Caddyfile 是只读挂载，compose 只比对「生成的 compose
+                # 配置」，不看挂载文件的内容。只改 Caddyfile、不改 compose 时，普通 up 会认为
+                # 「配置没变」而跳过重建，新配置永远不生效（表现为新二级域名探测 000、部署变红）。
+                # 证书存在 caddy_data 数据卷里，重建容器不会丢证书。
+                docker compose up -d --no-deps --force-recreate caddy
                 sleep 3
                 # 注意：grep 没匹配到会返回非 0，set -e 下会直接退出脚本，
                 # 所以要先存进变量再判断，别把错误信息吞掉

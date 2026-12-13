@@ -317,7 +317,7 @@ Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HT
 - 若以后某项目改为 Docker 容器运行：容器加入 `shared-apps` 网络（已创建），并把 Caddyfile 对应行改成 `reverse_proxy 容器名:端口` 后推送
 - Node 进程代码无需任何 HTTPS/证书逻辑，保持纯 HTTP
 - **安全组**：现在只需要放行 80/443（证书验证 + 访问）。原来为 3000/3001/3002 开的规则可以删掉了，安全组是独立的一层，服务器本机 `iptables` 是全放行的（`INPUT ACCEPT`），但云厂商安全组在更外层
-- **改了 compose 的 ports 必须重建容器才生效**：端口映射是在容器创建时定的，`docker compose up -d caddy` 会重建 caddy 容器（`Caddyfile` 是只读挂载，改配置本身不用重建，但端口映射改了就要）。重建只影响 Caddy 容器，博客的 web 容器不受影响
+- **改了 Caddyfile 也必须重建容器才生效**：`Caddyfile` 是只读挂载，compose 只比对「生成的 compose 配置」、**不看挂载文件的内容**，所以只改 Caddyfile 而不改 compose 时，普通 `docker compose up -d caddy` 会认为「配置没变」而跳过重建，新配置永远不生效（表现为新二级域名探测 000、部署变红）。部署脚本因此统一用 `docker compose up -d --no-deps --force-recreate caddy`，并且**只在 `Caddyfile` / `docker-compose.yml` 的哈希变化时**才重建，日常发版不会碰网关。重建只影响 Caddy 容器，博客的 web 容器不受影响；证书存在 `caddy_data` 数据卷里，重建容器不会丢证书
 - **改完记得推送**：`Caddyfile` 和 `docker-compose.yml` 是由 CI 的部署流程同步到服务器的，服务器上的网关配置以仓库为准。部署脚本会比对这两个文件的哈希，**变了才会校验语法并重建 caddy 容器**，没变则完全不碰网关（所以日常发版不会重启网关）。语法校验用的是一次性容器，写错的 `Caddyfile` 不会被带上线
 - **网关配置什么时候会同步**：每次 push 都会走一遍部署流程，但只有 `Caddyfile` / `docker-compose.yml` 的哈希变化时才会重建 caddy。服务器上 `~/blog/.gateway-hash` 记录着当前生效配置的哈希
 
