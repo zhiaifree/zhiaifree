@@ -12,4 +12,4 @@ draft: false
 
 # 解决的办法及原因分析
 
-发现aws的**api gatway**把请求的body信息重新包装了，原本的json内的信息直接当做字符串包装进去**event.body**里面，这个只针对**post请求**。
+发现**aws**的**api gatway**把请求的body信息重新包装了，原本的json内的信息直接当做字符串包装进去**event.body**里面，这个只针对**post请求**。

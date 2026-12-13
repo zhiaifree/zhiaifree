@@ -12,6 +12,6 @@ draft: false
 
 # 解决的办法及原因分析
 
-发现项目pom文件依赖了junit4的同时还依赖了junit5，我在测试代码中混用了两者，老项目的坑。要确认junit的版本。
-**junit4: import org.junit.Test;**
-**junit5: import org.junit.jupiter.api.Test;**
+发现项目pom文件依赖了junit4的同时还依赖了junit5，我在测试代码中混用了两者，老项目的坑。要确认junit的版本。<br>
+`**junit4: import org.junit.Test;**`<br>
+`**junit5: import org.junit.jupiter.api.Test;**`
