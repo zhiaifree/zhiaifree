@@ -17,7 +17,7 @@
 }
 
 # ===== Node.js 项目（宿主机 node 进程，用二级域名对外 HTTPS）=====
-# Node 进程监听宿主机 13000/13001/13002（必须绑 0.0.0.0，不能绑 127.0.0.1，
+# Node 进程监听宿主机 13000/13001/13002/13003（必须绑 0.0.0.0，不能绑 127.0.0.1，
 # 否则 Caddy 容器经网桥访问不到），Caddy 通过 host.docker.internal 转发。
 # 对外只保留 80/443 两个入口，不再额外开 3000/3001/3002。
 # 每个二级域名各自一张证书，Let's Encrypt 自动申请、自动续期；
@@ -32,4 +32,8 @@ baby.{$DOMAIN} {
 
 family.{$DOMAIN} {
 	reverse_proxy host.docker.internal:13002
+}
+
+genshin.{$DOMAIN} {
+	reverse_proxy host.docker.internal:13003
 }
