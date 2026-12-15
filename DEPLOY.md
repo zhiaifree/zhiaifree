@@ -14,7 +14,7 @@ GitHub push
                  ├─ baby.zhiaifree.cn   → 宿主机进程 13001（项目 2）
                  ├─ family.zhiaifree.cn → 宿主机进程 13002（项目 3）
                  ├─ genshin.zhiaifree.cn → 宿主机进程 13003（项目 4）
-                 └─ tool.zhiaifree.cn    → 静态页（public/tool/，不占端口）
+                 └─ lunch.zhiaifree.cn   → 静态页（public/lunch/，不占端口）
 ```
 
 在原有 nginx 容器前面加了一个 **Caddy** 反向代理容器，由它负责 HTTPS：
@@ -272,7 +272,7 @@ Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HT
 - `https://baby.zhiaifree.cn` → Node 项目 2（宿主机进程，内部监听 13001）
 - `https://family.zhiaifree.cn` → Node 项目 3（宿主机进程，内部监听 13002）
 - `https://genshin.zhiaifree.cn` → Node 项目 4（宿主机进程，内部监听 13003）
-- `https://tool.zhiaifree.cn` → 静态页（仓库里的 `public/tool/index.html`，随站点一起部署，不占端口）
+- `https://lunch.zhiaifree.cn` → 静态页（仓库里的 `public/lunch/index.html`，随站点一起部署，不占端口）
 
 > 早先是「同域名不同端口」（`zhiaifree.cn:3000/3001/3002`），现已改成二级域名：端口形式的入口不再监听 3000/3001/3002，也不用再单独放行这些端口。
 
@@ -295,7 +295,7 @@ Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HT
    pm2 start app.js --name project1   # 内部监听 13000
    pm2 save && pm2 startup            # 持久化 + 开机自启
    ```
-3. DNS 加一条 A 记录：`elong` → 服务器公网 IP（`baby`、`family`、`genshin`、`tool` 同理）。**证书签发依赖 DNS**：没解析到本机，Let's Encrypt 会签发失败，二级域名直接访问不通。
+3. DNS 加一条 A 记录：`elong` → 服务器公网 IP（`baby`、`family`、`genshin`、`lunch` 同理）。**证书签发依赖 DNS**：没解析到本机，Let's Encrypt 会签发失败，二级域名直接访问不通。
 
 ### 新增一个二级域名要改哪些地方
 

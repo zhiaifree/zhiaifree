@@ -38,11 +38,11 @@ genshin.{$DOMAIN} {
 	reverse_proxy host.docker.internal:13003
 }
 
-# tool 不是 Node 服务，是一张纯静态页（二维码页），直接放在站点仓库的
-# public/tool/ 里随站点一起部署。这里只把根路径映射到那个页面，
+# lunch 不是 Node 服务，是一张纯静态页（二维码页），直接放在站点仓库的
+# public/lunch/ 里随站点一起部署。这里只把根路径映射到那个页面，
 # 其余路径（如从 CDN 加载的库）原样透传，不用反代到任何内部端口。
-tool.{$DOMAIN} {
+lunch.{$DOMAIN} {
 	@root path /
-	rewrite @root /tool/index.html
+	rewrite @root /lunch/index.html
 	reverse_proxy web:80
 }
