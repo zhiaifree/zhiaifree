@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食堂点餐 · 动态二维码轮播（中国时间）</title>
+
+<!--
+  依赖加载策略见 body 末尾的 loadQR()：不再用单一固定 CDN，避免大陆访问时单点失败导致整页空白。
+  第一个源用 npmmirror（淘宝的 npm 镜像，境内稳定且与 npm 同步），后两个是 jsdelivr / unpkg 兜底。
+  若要彻底去除外网依赖：把 qrcode.min.js 下载到本地，用
+  <script src="./qrcode.min.js"></script> 替换 loadQR() 的 QR_SOURCES 即可。
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    background: linear-gradient(145deg, #f8faff 0%, #eef2f8 100%);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .wrap {
+    max-width: 560px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 48px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+    padding: 32px 24px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: all 0.2s ease;
+  }
+
+  .header { text-align: center; margin-bottom: 18px; }
+
+  .header h2 {
+    font-size: 1.9rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #1a2e4b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .header h2 span {
+    background: #1a2e4b;
+    color: white;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 40px;
+    letter-spacing: 0.3px;
+  }
+
+  #timeText {
+    font-size: 1rem;
+    font-weight: 450;
+    margin: 8px 0 4px;
+    color: #2c3e5c;
+    background: rgba(230, 240, 255, 0.7);
+    padding: 8px 20px;
+    border-radius: 60px;
+    display: inline-block;
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tz-badge {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.75rem;
+    background: #1a2e4b;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 20px;
+    vertical-align: middle;
+    letter-spacing: 0.5px;
+  }
+
+  .qr-container {
+    background: white;
+    padding: 18px;
+    border-radius: 40px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1),
+                0 0 0 1px rgba(0, 0, 0, 0.02);
+    margin: 16px 0 6px;
+    transition: transform 0.3s ease;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qr-container:hover { transform: scale(1.01); }
+
+  /* 显示尺寸交给 CSS；canvas 内部分辨率由 JS 设为高清(QR_RENDER_PX=600)，
+     渲染分辨率 > 显示尺寸 = 下采样，发虚问题消除。 */
+  #qrcodeCanvas {
+    display: block;
+    width: 300px;
+    height: 300px;
+    border-radius: 24px;
+  }
+
+  #qrError {
+    display: none;
+    color: #b42318;
+    font-size: 0.9rem;
+    text-align: center;
+    line-height: 1.6;
+    padding: 10px;
+  }
+  #qrError b { display: block; margin-bottom: 4px; }
+
+  #info {
+    margin-top: 20px;
+    font-size: 0.8rem;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    word-break: break-all;
+    text-align: center;
+    color: #4e5e73;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 12px 16px;
+    border-radius: 28px;
+    width: 100%;
+    line-height: 1.5;
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    letter-spacing: 0.2px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  }
+
+  #info br { display: block; content: ""; margin: 2px 0; }
+
+  .footer-note {
+    margin-top: 12px;
+    font-size: 0.7rem;
+    color: #8a9bb5;
+    letter-spacing: 0.3px;
+  }
+
+  @media (max-width: 480px) {
+    .wrap { padding: 24px 16px 28px; border-radius: 36px; }
+    .header h2 { font-size: 1.6rem; }
+    #qrcodeCanvas { width: 240px; height: 240px; }
+    .qr-container { min-height: 240px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h2>🍽️ 食堂点餐 <span>动态码</span></h2>
+  </div>
+
+  <div id="timeText">加载中…</div>
+
+  <div class="qr-container">
+    <canvas id="qrcodeCanvas"></canvas>
+    <div id="qrError"><b>⚠️ 二维码组件加载失败</b>请检查网络，或将 qrcode.min.js 本地内联。</div>
+  </div>
+
+  <div id="info">正在生成凭证…</div>
+  <div class="footer-note" id="footerNote">加载中…</div>
+</div>
+
+<script>
+  (function() {
+    "use strict";
+
+    // ============================================================
+    //  配置常量（统一集中，魔数不再散落在逻辑里）
+    // ============================================================
+    const CONFIG = {
+      CHINA_OFFSET_MS: 8 * 60 * 60 * 1000,   // 中国时区偏移 +8 小时
+
+      // 基准样本：2026-09-17 11:51:44.585（中国时间）
+      // 绝对时间戳(UTC 毫秒)，与时区无关。来源：与后端约定的序列起点，换批次时同步改这里。
+      BASE_TS: 1789617104585,
+
+      // 每帧步进(毫秒)。6006ms≈6.006s；底部文案据此动态生成，不再写死“每6秒”。
+      STEP_MS: 6006,
+
+      // 二维码内部分辨率(像素)。设为显示尺寸2倍用于高清下采样，显示大小由 CSS 控制。
+      QR_RENDER_PX: 600,
+
+      // 签名演示密钥。安全提示：密钥放前端只能演示“带签名”结构，
+      // 真正防伪必须服务端签发短时 token，密钥绝不下发到浏览器。
+      DEMO_SECRET: "replace-with-server-issued-token",
+    };
+
+    const canvas      = document.getElementById('qrcodeCanvas');
+    const timeTextDom = document.getElementById('timeText');
+    const infoDom     = document.getElementById('info');
+    const errorDom    = document.getElementById('qrError');
+    const footerDom   = document.getElementById('footerNote');
+
+    // ---------- 格式化为中国时间字符串 ----------
+    function formatChinaTime(ts) {
+      const d = new Date(ts + CONFIG.CHINA_OFFSET_MS);
+      const y = d.getUTCFullYear();
+      const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const da = String(d.getUTCDate()).padStart(2, '0');
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      const ss = String(d.getUTCSeconds()).padStart(2, '0');
+      const sss = String(d.getUTCMilliseconds()).padStart(3, '0');
+      return `${y}-${mo}-${da} ${hh}:${mm}:${ss}.${sss}`;
+    }
+
+    // ---------- 当前应显示的序列时间戳（每帧重算，抗定时器抖动）----------
+    function getCurrentSeqTs() {
+      const nowTs = Date.now();
+      const n = Math.floor((nowTs - CONFIG.BASE_TS) / CONFIG.STEP_MS);
+      return CONFIG.BASE_TS + n * CONFIG.STEP_MS;
+    }
+
+    // ---------- 占位签名：优先 WebCrypto HMAC-SHA256，降级同步哈希 ----------
+    // crypto.subtle 仅在安全上下文(https/localhost)可用；http://内网IP 打开时拿不到，故加降级。
+    function sign(ts) {
+      const message = String(ts);
+      if (window.crypto && crypto.subtle && crypto.subtle.importKey) {
+        const enc = new TextEncoder();
+        return crypto.subtle.importKey(
+            'raw', enc.encode(CONFIG.DEMO_SECRET),
+            { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+          )
+          .then(k => crypto.subtle.sign('HMAC', k, enc.encode(message)))
+          .then(buf => {
+            let bin = ''; const b = new Uint8Array(buf);
+            for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+            return btoa(bin);
+          })
+          .catch(() => weakHash(message));
+      }
+      return Promise.resolve(weakHash(message)); // 非安全上下文：占位兜底，非加密
+    }
+
+    // 同步占位哈希(djb2+FNV)，仅 crypto 不可用时兜底，绝非安全签名
+    function weakHash(str) {
+      let h1 = 5381, h2 = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = ((h1 << 5) + h1 + c) >>> 0;
+        h2 = Math.imul(h2 ^ c, 16777619) >>> 0;
+      }
+      return (h1.toString(16) + h2.toString(16)).padStart(16, '0');
+    }
+
+    // ---------- 生成二维码并更新 UI ----------
+    function drawQR(ts) {
+      // 运行时保护：库未加载则不抛 ReferenceError，给出可见提示
+      if (typeof QRCode === 'undefined') {
+        canvas.style.display = 'none';
+        errorDom.style.display = 'block';
+        return Promise.resolve();
+      }
+
+      // payload：时间戳 + 签名（结构演示，真正防伪须后端签发）
+      return sign(ts).then(sig => {
+        const obj = { startTime: ts, sig: sig };
+        const jsonStr = JSON.stringify(obj);
+        // encodeURIComponent 此处冗余，仅作保险：将来字段含中文时可避免 btoa 抛错
+        const b64 = btoa(encodeURIComponent(jsonStr));
+
+        timeTextDom.innerHTML =
+          `⏱️ 当前序列时间：${formatChinaTime(ts)}<span class="tz-badge">CST</span>`;
+
+        infoDom.innerHTML = `
+          <span style="opacity:0.75;">🔑 时间戳</span> ${ts}<br>
+          <span style="opacity:0.75;">✒️ 签名</span> <span style="font-weight:500;">${sig.slice(0,24)}${sig.length>24?'…':''}</span><br>
+          <span style="opacity:0.75;">📦 凭证</span> <span style="font-weight:500; background:#eef2f8; padding:2px 6px; border-radius:8px;">${b64}</span>
+        `;
+
+        return new Promise(resolve => {
+          QRCode.toCanvas(canvas, b64, {
+            width: CONFIG.QR_RENDER_PX,   // 内部分辨率(高清)；显示尺寸由 CSS 决定
+            margin: 1,
+            color: { dark: '#0b1a2e', light: '#ffffff' },
+            errorCorrectionLevel: 'M'
+          }, (err) => {
+            if (err) {
+              console.error('二维码生成失败:', err);
+              infoDom.innerHTML = '⚠️ 二维码生成失败，请检查控制台';
+            } else {
+              canvas.style.display = 'block';
+              errorDom.style.display = 'none';
+              // 清除库可能写入的 inline 尺寸，强制由 CSS 控制显示大小(兼容移动端媒体查询)
+              canvas.style.width = '';
+              canvas.style.height = '';
+            }
+            resolve();
+          });
+        });
+      });
+    }
+
+    // ---------- 防重入：签名+绘制异步，避免两次 tick 交叠 ----------
+    let busy = false;
+    function update() {
+      if (busy) return;
+      busy = true;
+      const seqTs = getCurrentSeqTs();
+      drawQR(seqTs).finally(() => { busy = false; });
+    }
+
+    // ============================================================
+    //  CDN 多源加载器：按序尝试，全部失败给可见提示
+    //  （均为同一库 node-qrcode@1.5.1，API 兼容 toCanvas）
+    //  第一个源是 npmmirror（淘宝 npm 镜像），境内访问最稳；后两个作境外/兜底
+    // ============================================================
+    const QR_SOURCES = [
+      'https://registry.npmmirror.com/qrcode/1.5.1/files/build/qrcode.min.js',
+      'https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js',
+      'https://unpkg.com/qrcode@1.5.1/build/qrcode.min.js',
+    ];
+    function loadQR(i) {
+      if (typeof QRCode !== 'undefined') { startApp(); return; }
+      if (i >= QR_SOURCES.length) {
+        canvas.style.display = 'none';
+        errorDom.style.display = 'block';
+        infoDom.innerHTML = '⚠️ 二维码库加载失败（已尝试全部 CDN）。';
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = QR_SOURCES[i];
+      s.onload = () => {
+        if (typeof QRCode !== 'undefined') startApp();
+        else loadQR(i + 1);
+      };
+      s.onerror = () => loadQR(i + 1);
+      document.head.appendChild(s);
+    }
+
+    let intervalId = null;
+    function startApp() {
+      // 底部文案动态读取步进，消除“写死每6秒”与真实节拍 6.006s 的不一致
+      footerDom.textContent =
+        `每 ${(CONFIG.STEP_MS/1000).toFixed(1)} 秒自动刷新 · 中国标准时间 (UTC+8) 动态凭证`;
+      update();
+      intervalId = setInterval(update, CONFIG.STEP_MS);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) update();
+    });
+    window.addEventListener('beforeunload', () => {
+      if (intervalId) clearInterval(intervalId);
+    });
+
+    loadQR(0);
+  })();
+</script>
+</body>
+</html>

@@ -17,7 +17,7 @@
 }
 
 # ===== Node.js 项目（宿主机 node 进程，用二级域名对外 HTTPS）=====
-# Node 进程监听宿主机 13000/13001/13002/13003/13004（必须绑 0.0.0.0，不能绑 127.0.0.1，
+# Node 进程监听宿主机 13000/13001/13002/13003（必须绑 0.0.0.0，不能绑 127.0.0.1，
 # 否则 Caddy 容器经网桥访问不到），Caddy 通过 host.docker.internal 转发。
 # 对外只保留 80/443 两个入口，不再额外开 3000/3001/3002。
 # 每个二级域名各自一张证书，Let's Encrypt 自动申请、自动续期；
@@ -38,6 +38,11 @@ genshin.{$DOMAIN} {
 	reverse_proxy host.docker.internal:13003
 }
 
+# tool 不是 Node 服务，是一张纯静态页（二维码页），直接放在站点仓库的
+# public/tool/ 里随站点一起部署。这里只把根路径映射到那个页面，
+# 其余路径（如从 CDN 加载的库）原样透传，不用反代到任何内部端口。
 tool.{$DOMAIN} {
-	reverse_proxy host.docker.internal:13004
+	@root path /
+	rewrite @root /tool/index.html
+	reverse_proxy web:80
 }

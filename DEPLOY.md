@@ -14,7 +14,7 @@ GitHub push
                  ├─ baby.zhiaifree.cn   → 宿主机进程 13001（项目 2）
                  ├─ family.zhiaifree.cn → 宿主机进程 13002（项目 3）
                  ├─ genshin.zhiaifree.cn → 宿主机进程 13003（项目 4）
-                 └─ tool.zhiaifree.cn    → 宿主机进程 13004（项目 5）
+                 └─ tool.zhiaifree.cn    → 静态页（public/tool/，不占端口）
 ```
 
 在原有 nginx 容器前面加了一个 **Caddy** 反向代理容器，由它负责 HTTPS：
@@ -272,7 +272,7 @@ Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HT
 - `https://baby.zhiaifree.cn` → Node 项目 2（宿主机进程，内部监听 13001）
 - `https://family.zhiaifree.cn` → Node 项目 3（宿主机进程，内部监听 13002）
 - `https://genshin.zhiaifree.cn` → Node 项目 4（宿主机进程，内部监听 13003）
-- `https://tool.zhiaifree.cn` → Node 项目 5（宿主机进程，内部监听 13004）
+- `https://tool.zhiaifree.cn` → 静态页（仓库里的 `public/tool/index.html`，随站点一起部署，不占端口）
 
 > 早先是「同域名不同端口」（`zhiaifree.cn:3000/3001/3002`），现已改成二级域名：端口形式的入口不再监听 3000/3001/3002，也不用再单独放行这些端口。
 
@@ -280,7 +280,7 @@ Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HT
 
 ### 接入步骤（以项目 1 为例）
 
-1. **监听端口必须是 13000**（项目 2 用 13001，项目 3 用 13002，项目 4 用 13003，项目 5 用 13004），且绑定 `0.0.0.0`：
+1. **监听端口必须是 13000**（项目 2 用 13001，项目 3 用 13002，项目 4 用 13003），且绑定 `0.0.0.0`：
 
    ```js
    app.listen(13000, "0.0.0.0");  // Express 示例
@@ -288,7 +288,7 @@ Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HT
 
    - **不能监听 80/443**：已被 Caddy 占用，会 `EADDRINUSE` 启动失败
    - **不能只绑 127.0.0.1**：Caddy 容器经网桥访问宿主机，绑 127.0.0.1 会 502
-   - 13000～13004 不在安全组放行之列，外部无法直连，只能走 Caddy 的 HTTPS，所以绑 0.0.0.0 是安全的
+   - 13000～13003 不在安全组放行之列，外部无法直连，只能走 Caddy 的 HTTPS，所以绑 0.0.0.0 是安全的
 2. 启动进程（推荐 pm2，崩溃自动重启 + 开机自启）：
 
    ```bash
@@ -303,7 +303,7 @@ Caddy 是全服务器唯一监听 80/443 的进程，所有项目共用它做 HT
 
 | 位置 | 改动 |
 |------|------|
-| `Caddyfile` | 加一段 `grandpa.{$DOMAIN} { reverse_proxy host.docker.internal:13005 }` |
+| `Caddyfile` | 加一段 `grandpa.{$DOMAIN} { reverse_proxy host.docker.internal:13004 }` |
 | DNS | 加 A 记录 `grandpa` → 服务器公网 IP |
 
 > 域名写成 `xxx.{$DOMAIN}` 而不是写死完整域名：换域名时只要改 GitHub Secrets 里的 `DOMAIN`，所有二级域名会跟着一起换。
