@@ -173,7 +173,7 @@
     <div id="qrError"><b>⚠️ 二维码组件加载失败</b>请检查网络，或将 qrcode.min.js 本地内联。</div>
   </div>
 
-  <div id="info">正在生成凭证…</div>
+  <div id="info">正在生成时间戳…</div>
   <div class="footer-note" id="footerNote">加载中…</div>
 </div>
 
@@ -196,10 +196,6 @@
 
       // 二维码内部分辨率(像素)。设为显示尺寸2倍用于高清下采样，显示大小由 CSS 控制。
       QR_RENDER_PX: 600,
-
-      // 签名演示密钥。安全提示：密钥放前端只能演示“带签名”结构，
-      // 真正防伪必须服务端签发短时 token，密钥绝不下发到浏览器。
-      DEMO_SECRET: "replace-with-server-issued-token",
     };
 
     const canvas      = document.getElementById('qrcodeCanvas');
@@ -228,38 +224,6 @@
       return CONFIG.BASE_TS + n * CONFIG.STEP_MS;
     }
 
-    // ---------- 占位签名：优先 WebCrypto HMAC-SHA256，降级同步哈希 ----------
-    // crypto.subtle 仅在安全上下文(https/localhost)可用；http://内网IP 打开时拿不到，故加降级。
-    function sign(ts) {
-      const message = String(ts);
-      if (window.crypto && crypto.subtle && crypto.subtle.importKey) {
-        const enc = new TextEncoder();
-        return crypto.subtle.importKey(
-            'raw', enc.encode(CONFIG.DEMO_SECRET),
-            { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
-          )
-          .then(k => crypto.subtle.sign('HMAC', k, enc.encode(message)))
-          .then(buf => {
-            let bin = ''; const b = new Uint8Array(buf);
-            for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
-            return btoa(bin);
-          })
-          .catch(() => weakHash(message));
-      }
-      return Promise.resolve(weakHash(message)); // 非安全上下文：占位兜底，非加密
-    }
-
-    // 同步占位哈希(djb2+FNV)，仅 crypto 不可用时兜底，绝非安全签名
-    function weakHash(str) {
-      let h1 = 5381, h2 = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        const c = str.charCodeAt(i);
-        h1 = ((h1 << 5) + h1 + c) >>> 0;
-        h2 = Math.imul(h2 ^ c, 16777619) >>> 0;
-      }
-      return (h1.toString(16) + h2.toString(16)).padStart(16, '0');
-    }
-
     // ---------- 生成二维码并更新 UI ----------
     function drawQR(ts) {
       // 运行时保护：库未加载则不抛 ReferenceError，给出可见提示
@@ -269,46 +233,43 @@
         return Promise.resolve();
       }
 
-      // payload：时间戳 + 签名（结构演示，真正防伪须后端签发）
-      return sign(ts).then(sig => {
-        const obj = { startTime: ts, sig: sig };
-        const jsonStr = JSON.stringify(obj);
-        // encodeURIComponent 此处冗余，仅作保险：将来字段含中文时可避免 btoa 抛错
-        const b64 = btoa(encodeURIComponent(jsonStr));
+      // payload：只放序列时间戳，二维码里不带签名、也不带其它字段
+      const obj = { startTime: ts };
+      const jsonStr = JSON.stringify(obj);
+      // encodeURIComponent 此处冗余，仅作保险：将来字段含中文时可避免 btoa 抛错
+      const b64 = btoa(encodeURIComponent(jsonStr));
 
-        timeTextDom.innerHTML =
-          `⏱️ 当前序列时间：${formatChinaTime(ts)}<span class="tz-badge">CST</span>`;
+      timeTextDom.innerHTML =
+        `⏱️ 当前序列时间：${formatChinaTime(ts)}<span class="tz-badge">CST</span>`;
 
-        infoDom.innerHTML = `
-          <span style="opacity:0.75;">🔑 时间戳</span> ${ts}<br>
-          <span style="opacity:0.75;">✒️ 签名</span> <span style="font-weight:500;">${sig.slice(0,24)}${sig.length>24?'…':''}</span><br>
-          <span style="opacity:0.75;">📦 凭证</span> <span style="font-weight:500; background:#eef2f8; padding:2px 6px; border-radius:8px;">${b64}</span>
-        `;
+      // 页面上只留时间戳，签名与凭证不再展示
+      infoDom.innerHTML = `
+        <span style="opacity:0.75;">🔑 时间戳</span> ${ts}
+      `;
 
-        return new Promise(resolve => {
-          QRCode.toCanvas(canvas, b64, {
-            width: CONFIG.QR_RENDER_PX,   // 内部分辨率(高清)；显示尺寸由 CSS 决定
-            margin: 1,
-            color: { dark: '#0b1a2e', light: '#ffffff' },
-            errorCorrectionLevel: 'M'
-          }, (err) => {
-            if (err) {
-              console.error('二维码生成失败:', err);
-              infoDom.innerHTML = '⚠️ 二维码生成失败，请检查控制台';
-            } else {
-              canvas.style.display = 'block';
-              errorDom.style.display = 'none';
-              // 清除库可能写入的 inline 尺寸，强制由 CSS 控制显示大小(兼容移动端媒体查询)
-              canvas.style.width = '';
-              canvas.style.height = '';
-            }
-            resolve();
-          });
+      return new Promise(resolve => {
+        QRCode.toCanvas(canvas, b64, {
+          width: CONFIG.QR_RENDER_PX,   // 内部分辨率(高清)；显示尺寸由 CSS 控制
+          margin: 1,
+          color: { dark: '#0b1a2e', light: '#ffffff' },
+          errorCorrectionLevel: 'M'
+        }, (err) => {
+          if (err) {
+            console.error('二维码生成失败:', err);
+            infoDom.innerHTML = '⚠️ 二维码生成失败，请检查控制台';
+          } else {
+            canvas.style.display = 'block';
+            errorDom.style.display = 'none';
+            // 清除库可能写入的 inline 尺寸，强制由 CSS 控制显示大小(兼容移动端媒体查询)
+            canvas.style.width = '';
+            canvas.style.height = '';
+          }
+          resolve();
         });
       });
     }
 
-    // ---------- 防重入：签名+绘制异步，避免两次 tick 交叠 ----------
+    // ---------- 防重入：绘制异步，避免两次 tick 交叠 ----------
     let busy = false;
     function update() {
       if (busy) return;
