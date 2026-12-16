@@ -310,7 +310,7 @@
     function startApp() {
       // 底部文案动态读取步进，消除“写死每6秒”与真实节拍 6.006s 的不一致
       footerDom.textContent =
-        `每 ${(CONFIG.STEP_MS/1000).toFixed(1)} 秒自动刷新 · 中国标准时间 (UTC+8) 动态凭证`;
+        `每 ${(CONFIG.STEP_MS/1000).toFixed(1)} 秒自动刷新 · 中国标准时间 (UTC+8) 动态码`;
       update();
       intervalId = setInterval(update, CONFIG.STEP_MS);
     }
