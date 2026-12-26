@@ -7,11 +7,11 @@
  *
  * 环境变量（可写进 .env，CI 里用 Secrets）：
  *   OIL_PRICE_PROVINCE  省份 / 直辖市。默认读 src/lib/constants.ts 的 OIL_PRICE.province
- *   APIZERO_KEY          apizero 的 API Key（匿名额度只有 5 次/天，登录后 20 次/天，建议配置）
+ *   APIZERO_KEY          apizero 的 API Key（匿名额度只有 2 次/天，登录后 20 次/天，建议配置）
  *   APIHZ_ID / APIHZ_KEY 接口盒的公共 ID 与 KEY（apizero 挂了时的备用价格源）
- *   OIL_PRICE_MIN_REFRESH_MINUTES  最短刷新间隔（分钟）。上游匿名额度是「每个接口每天 5 次」，
- *                                   默认 360 分钟（约 4 次/天）留出安全余量；
- *                                   定时刷新是每天一次，24 小时 > 360 分钟，不受影响
+ *   OIL_PRICE_MIN_REFRESH_MINUTES  最短刷新间隔（分钟）。上游匿名额度是「每个接口每天 2 次」，
+ *                                   默认 360 分钟（6 小时）留出安全余量；
+ *                                   定时刷新一天两次，12 小时 > 360 分钟，不受影响
  *   OIL_PRICE_FORCE=1              忽略上面的间隔，强制抓一次
  *   OIL_PRICE_STRICT=1             抓不到上游时以退出码 1 失败（定时刷新任务用，
  *                                   避免「任务全绿但数据一直是旧的」）
@@ -152,18 +152,51 @@ function readExisting() {
 
 /**
  * 从「下次油价11月26日24时调整」这类文案里解析出调价时刻（当天 24 时，即次日 0 点）。
- * 调价发生后，新价格必须到下一个调价日才生效，所以这个时刻是判断
- * 「当前油价」是否已经切换到新一轮的关键。
+ *
+ * 文案里没有年份：12 月看到「1月8日」说的是下一年 1 月，年份必须顺延。
+ * 早先按当前年份硬算，跨年那一轮会被当成「今年 1 月」（早过去了），
+ * 于是上游刚给的新价格被误判成调价前的旧价，怎么刷都刷不上去。
  */
 function parseAdjustmentMoment(text) {
   const matched = /(\d{1,2})月(\d{1,2})日/.exec(text ?? "");
   if (!matched) return null;
   const month = Number(matched[1]);
   const day = Number(matched[2]);
-  // 「11月26日24时」= 11 月 27 日 0 点，按本地时区构造
-  const moment = new Date(new Date().getFullYear(), month - 1, day, 0, 0, 0, 0);
-  moment.setDate(moment.getDate() + 1);
+  const year = new Date().getFullYear();
+
+  const build = (y) => {
+    // 「11月26日24时」= 11 月 27 日 0 点，按本地时区构造
+    const moment = new Date(y, month - 1, day, 0, 0, 0, 0);
+    moment.setDate(moment.getDate() + 1);
+    return moment;
+  };
+
+  const moment = build(year);
+  // 解析出来的时间点已经过去半年以上 → 文案说的是下一年
+  if (moment.getTime() - Date.now() < -180 * 86400000) {
+    return build(year + 1);
+  }
   return moment;
+}
+
+/** 上游快照里有没有可用的调价信息（文案或日期，任一有即可） */
+function hasAdjustHint(price) {
+  if (!price) return false;
+  return Boolean(price.next_adjustment || price.next_adjust_date);
+}
+
+/**
+ * 上游的「过渡快照」。
+ *
+ * 调价切换那段时间里，上游的价格接口还挂着调价前的旧价格，但调价相关字段
+ * （next_adjustment / next_adjust_date）会先变成 null，等缓存切到新一轮才补上。
+ * 这份快照没法证明自己是最新的，本地那份要是带着调价信息，就更该用本地那份。
+ *
+ * 注意：上游改过返回结构——早期是「update_date 为 null + 调价时刻已过」，
+ * 现在是「调价字段为 null」，两种形态都要认。
+ */
+function isTransitionalSnapshot(price) {
+  return Boolean(price) && !hasAdjustHint(price);
 }
 
 /**
@@ -176,7 +209,7 @@ function parseAdjustmentMoment(text) {
  * 判定依据：next_adjustment 指向的时刻已经过去（说明这份价格数据跨过了调价点，
  * 却还是旧价），或者它与预测接口给出的下一轮调价日不一致。
  */
-function isStaleSnapshot(price, forecast, now = new Date()) {
+function isStaleSnapshot(price, forecast, existing = null, now = new Date()) {
   if (!price) return false;
 
   const moment = parseAdjustmentMoment(price.next_adjustment);
@@ -193,6 +226,19 @@ function isStaleSnapshot(price, forecast, now = new Date()) {
     }
   }
 
+  // 过渡快照：上游没给出任何调价信息，无法确认它是最新的。
+  // 本地那份带着调价信息，就不要用过渡快照把它盖掉。
+  if (isTransitionalSnapshot(price) && hasAdjustHint(existing)) {
+    return true;
+  }
+
+  // 上游的价格日期比本地更旧 → 绝不能拿更旧的价格覆盖更新的数据
+  const incomingDate = price.update_date || "";
+  const localDate = existing?.update_date || "";
+  if (incomingDate && localDate && incomingDate < localDate) {
+    return true;
+  }
+
   return false;
 }
 
@@ -203,15 +249,18 @@ function isStaleSnapshot(price, forecast, now = new Date()) {
 function isAdjustWindowOpen(price, now = new Date()) {
   if (!price) return false;
   const moment = parseAdjustmentMoment(price.next_adjustment);
-  if (!moment) return false;
-  // 调价时刻已过，但新一轮价格还没生效 → 处于「等上游刷新」的窗口
-  const elapsed = now.getTime() - moment.getTime();
-  return elapsed > 0 && elapsed < ADJUST_WAIT_WINDOW_MS;
+  if (moment) {
+    // 调价时刻已过，但新一轮价格还没生效 → 处于「等上游刷新」的窗口
+    const elapsed = now.getTime() - moment.getTime();
+    return elapsed > 0 && elapsed < ADJUST_WAIT_WINDOW_MS;
+  }
+  // 过渡快照：上游正在切换缓存，同样要盯着点，过一会儿再抓一次
+  return isTransitionalSnapshot(price);
 }
 
 const existing = readExisting();
 
-// 上游是「每个接口每天 20 次」，抓太勤会直接 429，所以先看看手上的数据够不够新
+// 上游匿名额度是「每个接口每天 2 次」，抓太勤会直接 429，所以先看看手上的数据够不够新
 const ageMinutes = existing?.fetchedAt
   ? (Date.now() - existing.fetchedAt) / 60000
   : Infinity;
@@ -261,7 +310,7 @@ if (!finalPrice) {
 
 // 上游价格接口有缓存层：调价后它可能仍返回调价前的旧价格。
 // 这种数据不能当作「当前油价」写进去，否则页面会一直显示上一轮的价格。
-const stale = isStaleSnapshot(finalPrice, forecast);
+const stale = isStaleSnapshot(finalPrice, forecast, existing?.price);
 
 if (stale) {
   console.warn(
@@ -269,7 +318,7 @@ if (stale) {
   );
 
   // 已有数据同样陈旧时也没有更新的价值，保留原样并按失败处理
-  if (!existing?.price || isStaleSnapshot(existing.price, existing.forecast)) {
+  if (!existing?.price || isStaleSnapshot(existing.price, existing.forecast, existing.price)) {
     if (STRICT) {
       console.error(
         "[oil-price] 严格模式：上游价格快照已陈旧且本地无有效数据，本次刷新判定为失败",

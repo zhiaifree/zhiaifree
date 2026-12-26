@@ -29,8 +29,14 @@ export interface RawPricePayload {
   /** 上游有时返回 null（缓存快照里没有这个字段），此时用抓取时间兜底 */
   update_date: string | null;
   prices: { name: string; type: string; price: number; unit: string }[];
-  next_adjustment: string;
-  forecast: string;
+  /**
+   * 调价信息。上游在调价切换窗口里会把这两个字段置为 null，
+   * 所以类型上必须允许 null，不能当成一定有值。
+   */
+  next_adjustment: string | null;
+  forecast: string | null;
+  /** 下一轮调价日（YYYY-MM-DD），上游可能直接给日期而不是文案 */
+  next_adjust_date?: string | null;
   /** 本轮计价周期截至当前的累计变化（元/吨），官方口径 */
   estimated_change_per_ton?: number;
   /** 计价周期第几个工作日 */
@@ -83,6 +89,12 @@ export interface OilSnapshot {
   direction: string;
   /** 本轮累计变化（元/吨） */
   changePerTon: number | null;
+  /**
+   * 上游是否已经公布本轮变化率。
+   * 新一轮计价周期刚开始时官方还没发布累计变化率，
+   * 这时涨跌幅度和「调价后价格」是拿不到的，要明说而不是显示成「—」。
+   */
+  changePublished: boolean;
   grades: OilGradePrice[];
   /** 数据抓取时间戳 */
   fetchedAt: number;
@@ -103,19 +115,43 @@ function parseAdjustDate(text: string): string {
   const year = new Date().getFullYear();
   const month = String(matched[1]).padStart(2, "0");
   const day = String(matched[2]).padStart(2, "0");
+  // 文案里没有年份：12 月看到「1月8日」说的是下一年 1 月，年份要顺延
+  const candidate = new Date(`${year}-${month}-${day}T00:00:00`);
+  if (
+    !Number.isNaN(candidate.getTime()) &&
+    candidate.getTime() - Date.now() < -180 * 86400000
+  ) {
+    return `${year + 1}-${month}-${day}`;
+  }
   return `${year}-${month}-${day}`;
 }
 
 /**
  * 解析「下次油价11月26日24时调整」里的调价时刻。
  * 「24时」= 当天结束，也就是次日 0 点。
+ *
+ * 文案里没有年份：12 月看到「1月8日」说的是下一年 1 月，年份必须顺延。
+ * 早先按当前年份硬算，跨年那一轮会被当成「今年 1 月」（早过去了），
+ * 于是新价格被误判成调价前的旧价，页面反而显示「调价后新价待更新」。
  */
 function parseAdjustMoment(text: string): Date | null {
   const matched = /(\d{1,2})月(\d{1,2})日/.exec(text ?? "");
   if (!matched) return null;
   const year = new Date().getFullYear();
-  const moment = new Date(year, Number(matched[1]) - 1, Number(matched[2]));
-  moment.setDate(moment.getDate() + 1);
+  const month = Number(matched[1]);
+  const day = Number(matched[2]);
+
+  const build = (y: number) => {
+    const moment = new Date(y, month - 1, day);
+    moment.setDate(moment.getDate() + 1);
+    return moment;
+  };
+
+  const moment = build(year);
+  // 解析出来的时间点已经过去半年以上 → 文案说的是下一年
+  if (moment.getTime() - Date.now() < -180 * 86400000) {
+    return build(year + 1);
+  }
   return moment;
 }
 
@@ -235,7 +271,9 @@ export function normalizeOilData(
   });
 
   const nextAdjustDate =
-    raw.forecast?.next_adjust_date || parseAdjustDate(priceData.next_adjustment);
+    raw.forecast?.next_adjust_date ||
+    priceData.next_adjust_date ||
+    parseAdjustDate(priceData.next_adjustment);
   const daysRemaining =
     typeof raw.forecast?.days_remaining === "number"
       ? raw.forecast.days_remaining
@@ -252,6 +290,7 @@ export function normalizeOilData(
     daysRemaining,
     direction,
     changePerTon,
+    changePublished: changePerTon !== null,
     grades,
     fetchedAt: raw.fetchedAt ?? Date.now(),
     stale,

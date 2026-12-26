@@ -1,66 +1,64 @@
 {
   "province": "江苏",
-  "fetchedAt": 1794579415248,
+  "fetchedAt": 1798299322750,
   "price": {
     "province": "江苏",
-    "update_date": null,
+    "update_date": "2026-12-26",
     "prices": [
       {
         "name": "92号汽油",
         "type": "gasoline_92",
-        "price": 8.34,
+        "price": 7.77,
         "unit": "元/升"
       },
       {
         "name": "95号汽油",
         "type": "gasoline_95",
-        "price": 8.87,
+        "price": 8.26,
         "unit": "元/升"
       },
       {
         "name": "98号汽油",
         "type": "gasoline_98",
-        "price": 10.94,
+        "price": 10.33,
         "unit": "元/升"
       },
       {
         "name": "0号柴油",
         "type": "diesel_0",
-        "price": 8.01,
+        "price": 7.42,
         "unit": "元/升"
       },
       {
         "name": "-10号柴油",
-        "type": "diesel_10",
-        "price": 8.49,
+        "type": "diesel_-10",
+        "price": 7.86,
         "unit": "元/升"
       }
     ],
-    "next_adjustment": "下次油价11月26日24时调整",
-    "forecast": "变化率-4.69%，预计下调油价300元/吨",
-    "change_rate": -4.69,
-    "change_rate_as_of": "2026-11-13",
-    "working_day": 1,
-    "crude_avg_usd": 92.28,
-    "estimated_change_per_ton": -300
+    "next_adjustment": "下次油价1月8日24时调整",
+    "forecast": null,
+    "next_adjust_date": "2027-01-08"
   },
   "forecast": {
     "crude_oil": {
-      "wti": 89.088,
-      "brent": 96.64,
-      "wti_change": 0.348,
-      "brent_change": 0.82,
+      "wti": 80.599,
+      "brent": 87.908,
+      "wti_change": -0.691,
+      "brent_change": -0.542,
       "source": "sina_finance"
     },
-    "next_adjust_date": "2026-11-26",
+    "next_adjust_date": "2027-01-08",
     "days_remaining": 13,
     "prediction": {
-      "direction": "上涨",
-      "direction_emoji": "📈",
-      "estimated_change_per_ton": 423,
-      "estimated_change_per_liter": 0.313,
-      "confidence": "低",
-      "analysis": "当前国际油价布伦特约 96.6 美元/桶，近期呈上涨趋势（日均 +0.58 美元）。距调价窗口还有 13 天，当前累计变化约 +423 元/吨，若趋势延续，预计本轮油价将上调。"
+      "direction": "暂无数据",
+      "direction_emoji": "",
+      "estimated_change_per_ton": null,
+      "estimated_change_per_liter": null,
+      "confidence": null,
+      "analysis": "本轮变化率暂未公布，请以正式调价公告为准",
+      "as_of": null,
+      "change_rate": null
     }
   }
 }

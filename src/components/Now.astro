@@ -34,13 +34,18 @@ for (const path of oilFilePaths) {
 
 const snapshot = normalizeOilData(raw, OIL_PRICE.province)
 
+// 新一轮计价周期刚开始时，官方还没公布累计变化率，
+// 上游给不出涨跌幅度。这时候显示「—」会让人以为数据挂了，
+// 不如明说「待公布」，把「调价后价格」整列留空。
+const changePublished = snapshot?.changePublished ?? false
+
 const rows = OIL_GRADES.map((grade) => {
   const item = snapshot?.grades.find((g) => g.grade === grade)
   return {
     grade,
     price: formatPrice(item?.price),
-    change: formatChange(item?.change),
-    expected: formatPrice(item?.expected),
+    change: changePublished ? formatChange(item?.change) : '待公布',
+    expected: changePublished ? formatPrice(item?.expected) : '',
     changeClass: changeClass(item?.change),
   }
 })
@@ -58,7 +63,7 @@ const footer = snapshot
     : snapshot.nextAdjustDate
       ? `下次调价 ${formatAdjustDate(snapshot.nextAdjustDate)}24时（${formatCountdown(
           snapshot.daysRemaining,
-        )}）· 仅供参考`
+        )}）${changePublished ? ' · 仅供参考' : ' · 涨跌幅度待公布'}`
       : '调价时间待公布 · 仅供参考'
   : '油价数据待更新'
 ---
@@ -102,7 +107,7 @@ const footer = snapshot
             data-oil-expected={row.grade}
             title="预计调价后价格（元/升）"
           >
-            → {row.expected}
+            {row.expected ? `→ ${row.expected}` : ''}
           </span>
         </li>
       ))
@@ -133,6 +138,7 @@ const footer = snapshot
     nextAdjustDate: string
     daysRemaining: number
     stale: boolean
+    changePublished: boolean
     grades: {
       grade: string
       price: number
@@ -153,11 +159,17 @@ const footer = snapshot
 
       if (priceEl) priceEl.textContent = formatPrice(grade.price)
       if (changeEl) {
-        changeEl.textContent = formatChange(grade.change)
+        // 上游还没公布本轮变化率时，明说「待公布」，别显示成「—」
+        changeEl.textContent = snapshot.changePublished
+          ? formatChange(grade.change)
+          : '待公布'
         changeEl.className = `text-xs tabular-nums ${changeClass(grade.change)}`
       }
-      if (expectedEl)
-        expectedEl.textContent = `→ ${formatPrice(grade.expected)}`
+      if (expectedEl) {
+        expectedEl.textContent = snapshot.changePublished
+          ? `→ ${formatPrice(grade.expected)}`
+          : ''
+      }
     }
 
     const subtitleEl = document.querySelector<HTMLElement>('#oil-subtitle')
@@ -175,7 +187,7 @@ const footer = snapshot
         : snapshot.nextAdjustDate
           ? `下次调价 ${formatAdjustDate(snapshot.nextAdjustDate)}24时（${formatCountdown(
               snapshot.daysRemaining,
-            )}）· 仅供参考`
+            )}）${snapshot.changePublished ? ' · 仅供参考' : ' · 涨跌幅度待公布'}`
           : '调价时间待公布 · 仅供参考'
     }
   }

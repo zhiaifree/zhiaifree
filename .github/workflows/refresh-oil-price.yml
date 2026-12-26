@@ -4,14 +4,23 @@ name: Refresh oil price
 # 只更新 public/oil-price.json 并塞进正在跑的容器，
 # 不重建镜像、不重启站点、没有停机。
 on:
-  # 每天多跑几次。调价通常在 24 时生效，上游价格接口的缓存切换有延迟，
-  # 只在 00:07 跑一次的话，调价当天很可能一整天都拿不到新价格。
-  # 16 点 UTC = 次日 0 点北京（每日额度重置后），其余几次覆盖白天时段。
+  # 一天只跑 2 次，间隔 12 小时。
+  #
+  # 上游匿名额度的真实上限是「每个接口每天 2 次」（429 的响应里
+  # limit_daily: 2 写得明明白白，早先按 5 次估算是错的）。多排时段并不会
+  # 让数据更新得更快，只会让当天多出来的请求全部撞上限流、任务直接变红。
+  #
+  # 16 点 UTC = 次日 0 点北京，排在调价生效后 7 分钟；
+  # 4 点 UTC = 北京 12 点，留给上游把缓存切到新价。
+  # 真需要立刻刷新时，用下面的 workflow_dispatch 手动勾 force。
   schedule:
-    - cron: "7 16 * * *"
-    - cron: "7 4 * * *"
-    - cron: "7 12 * * *"
+    - cron: "7 4,16 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: '强制抓一次（忽略最短刷新间隔，调价当天手动用）'
+        type: boolean
+        default: false
 
 jobs:
   refresh:
@@ -50,9 +59,12 @@ jobs:
         env:
           APIZERO_KEY: ${{ secrets.APIZERO_KEY }}
           OIL_PRICE_STRICT: "1"
+          # 手动触发时勾选 force：忽略最短刷新间隔，立刻抓一次
+          OIL_PRICE_FORCE: ${{ inputs.force && '1' || '0' }}
           # 调价生效后的一段时间内，上游缓存还没切到新价格，需要更频繁地重试。
-          # 平时用 360 分钟节流省额度，调价窗口期内收紧到 60 分钟。
-          OIL_PRICE_MIN_REFRESH_MINUTES: ${{ vars.OIL_PRICE_MIN_REFRESH_MINUTES || '360' }}
+          # 平时用 600 分钟节流（两次定时任务间隔 12 小时，不会误跳过），
+          # 调价窗口期内收紧到 60 分钟。
+          OIL_PRICE_MIN_REFRESH_MINUTES: ${{ vars.OIL_PRICE_MIN_REFRESH_MINUTES || '600' }}
           OIL_PRICE_ADJUST_WAIT_MINUTES: ${{ vars.OIL_PRICE_ADJUST_WAIT_MINUTES || '60' }}
         run: node scripts/fetch-oil-price.mjs
 
