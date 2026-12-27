@@ -45,7 +45,12 @@ const rows = OIL_GRADES.map((grade) => {
     grade,
     price: formatPrice(item?.price),
     change: changePublished ? formatChange(item?.change) : '待公布',
-    expected: changePublished ? formatPrice(item?.expected) : '',
+    // 当地不供应这个标号时（比如西藏没有 98#），预计价整列留空，
+    // 别显示成「→ —」
+    expected:
+      changePublished && item?.expected !== null && item?.expected !== undefined
+        ? formatPrice(item.expected)
+        : '',
     changeClass: changeClass(item?.change),
   }
 })
@@ -186,9 +191,13 @@ const footer = snapshot
           : '本轮变化率待公布，请以正式调价公告为准'
       }
       if (expectedEl) {
-        expectedEl.textContent = snapshot.changePublished
-          ? `→ ${formatPrice(grade.expected)}`
-          : ''
+        // 没有这个标号就别显示箭头，留空即可
+        expectedEl.textContent =
+          snapshot.changePublished &&
+          grade.expected !== null &&
+          grade.expected !== undefined
+            ? `→ ${formatPrice(grade.expected)}`
+            : ''
         expectedEl.title = '预计调价后价格（元/升）· 仅供参考'
       }
     }
