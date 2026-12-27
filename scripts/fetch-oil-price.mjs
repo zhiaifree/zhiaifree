@@ -53,7 +53,9 @@ function provinceFromConstants() {
 const OUT_FILE = resolve(ROOT, "public/oil-price.json");
 const PROVINCE =
   process.env.OIL_PRICE_PROVINCE || provinceFromConstants() || "江苏";
-const APIZERO_KEY = process.env.APIZERO_KEY || "";
+// trim 一下：从控制台复制 Key 时很容易带上前后空格或换行，
+// 上游会当成无效 Key（4011）
+const APIZERO_KEY = (process.env.APIZERO_KEY || "").trim();
 const APIHZ_ID = process.env.APIHZ_ID || "";
 const APIHZ_KEY = process.env.APIHZ_KEY || "";
 const MIN_REFRESH_MINUTES = Number(
@@ -68,6 +70,27 @@ const FORECAST_API =
 const APIHZ_API = "https://cn.apihz.cn/api/jinrong/youjia.php";
 
 const TIMEOUT = 8000;
+
+/**
+ * 鉴权 / 开通相关的业务错误码，附上人话提示。
+ * 上游文档：https://apizero.cn/aidocs/prod/apis/auth
+ * 不加这层提示的话，脚本只会安静地跳过，日志里看不出是鉴权问题。
+ */
+const AUTH_ERRORS = {
+  4011: "API Key 无效或格式不对（检查是不是多复制了空格，Bearer 后面必须有一个空格）",
+  4013: "API Key 已被暂停，去控制台「API Key」里重新启用",
+  4014: "当前出口 IP 不在 Key 白名单里（GitHub Actions 的出口 IP 是变动的，别给这把 Key 配 IP 白名单）",
+  4015: "这个接口必须带 API Key",
+  4031: "还没开通该接口，去接口页（apizero.cn/aidocs/oil-price）点一下「免费开通」（零费用）",
+};
+
+/** 命中鉴权类错误码时打印明确提示，返回 true 表示确实是鉴权问题 */
+function warnAuthError(body) {
+  const code = body?.code;
+  if (!code || !AUTH_ERRORS[code]) return false;
+  console.warn(`[oil-price] 上游返回 ${code}：${AUTH_ERRORS[code]}`);
+  return true;
+}
 
 /**
  * 上游覆盖的 31 个大陆省级行政区，按「来的访客多 → 少」排。
@@ -126,7 +149,11 @@ async function fetchForecast() {
   });
   if (res.quotaExceeded) return { quotaExceeded: true };
   if (!res.body) return { error: true };
-  return { forecast: res.body.code === 0 ? res.body.data : null };
+  if (res.body.code !== 0) {
+    warnAuthError(res.body);
+    return { error: true };
+  }
+  return { forecast: res.body.data };
 }
 
 /** 主数据源：apizero 的单个省份油价 */
@@ -141,7 +168,10 @@ async function fetchApiZeroProvince(province) {
   });
   if (res.quotaExceeded) return { quotaExceeded: true };
   if (!res.body) return { error: true };
-  if (res.body.code !== 0) return { error: true };
+  if (res.body.code !== 0) {
+    warnAuthError(res.body);
+    return { error: true };
+  }
   return { data: res.body.data };
 }
 
