@@ -274,10 +274,13 @@ export function normalizeOilData(
     raw.forecast?.next_adjust_date ||
     priceData.next_adjust_date ||
     parseAdjustDate(priceData.next_adjustment);
-  const daysRemaining =
-    typeof raw.forecast?.days_remaining === "number"
+  // 倒计时自己按调价日算：上游给的 days_remaining 是它抓数据那天的值，
+  // 数据文件一天才换一次，跨天后会差一天（今天该显示 12 天后却还写着 13 天后）
+  const daysRemaining = nextAdjustDate
+    ? daysUntil(nextAdjustDate)
+    : typeof raw.forecast?.days_remaining === "number"
       ? raw.forecast.days_remaining
-      : daysUntil(nextAdjustDate);
+      : 0;
 
   return {
     province: priceData.province || raw.province || fallbackProvince,

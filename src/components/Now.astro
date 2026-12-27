@@ -57,14 +57,17 @@ const subtitle = snapshot
     : `${snapshot.province} · ${snapshot.updateDate.slice(5)} 更新`
   : `${OIL_PRICE.province} · 数据待更新`
 
+// 页脚只放核心信息：卡片最窄时（lg 断点 1024px）正文宽度只有 182px，
+// 再加「· 仅供参考」「· 涨跌幅度待公布」就会折成两行。
+// 「仅供参考」挪进「预计价格」那一列的 title，涨跌没公布时每行显示「待公布」。
 const footer = snapshot
   ? snapshot.stale
-    ? '上游价格尚未刷新，请以加油站实际标价为准'
+    ? '上游价格尚未刷新，以加油站标价为准'
     : snapshot.nextAdjustDate
       ? `下次调价 ${formatAdjustDate(snapshot.nextAdjustDate)}24时（${formatCountdown(
           snapshot.daysRemaining,
-        )}）${changePublished ? ' · 仅供参考' : ' · 涨跌幅度待公布'}`
-      : '调价时间待公布 · 仅供参考'
+        )}）`
+      : '调价时间待公布'
   : '油价数据待更新'
 ---
 
@@ -98,14 +101,18 @@ const footer = snapshot
           <span
             class={`text-xs ${row.changeClass} tabular-nums`}
             data-oil-change={row.grade}
-            title="预计调整幅度（元/升）"
+            title={
+              changePublished
+                ? '预计调整幅度（元/升）'
+                : '本轮变化率待公布，请以正式调价公告为准'
+            }
           >
             {row.change}
           </span>
           <span
             class="text-xs text-[color:var(--text-3)] tabular-nums ml-3"
             data-oil-expected={row.grade}
-            title="预计调价后价格（元/升）"
+            title="预计调价后价格（元/升）· 仅供参考"
           >
             {row.expected ? `→ ${row.expected}` : ''}
           </span>
@@ -164,11 +171,15 @@ const footer = snapshot
           ? formatChange(grade.change)
           : '待公布'
         changeEl.className = `text-xs tabular-nums ${changeClass(grade.change)}`
+        changeEl.title = snapshot.changePublished
+          ? '预计调整幅度（元/升）'
+          : '本轮变化率待公布，请以正式调价公告为准'
       }
       if (expectedEl) {
         expectedEl.textContent = snapshot.changePublished
           ? `→ ${formatPrice(grade.expected)}`
           : ''
+        expectedEl.title = '预计调价后价格（元/升）· 仅供参考'
       }
     }
 
@@ -182,13 +193,14 @@ const footer = snapshot
 
     const footerEl = document.querySelector<HTMLElement>('#oil-footer')
     if (footerEl) {
+      // 页脚只放核心信息，卡片最窄时也能排在一行里
       footerEl.textContent = snapshot.stale
-        ? '上游价格尚未刷新，请以加油站实际标价为准'
+        ? '上游价格尚未刷新，以加油站标价为准'
         : snapshot.nextAdjustDate
           ? `下次调价 ${formatAdjustDate(snapshot.nextAdjustDate)}24时（${formatCountdown(
               snapshot.daysRemaining,
-            )}）${snapshot.changePublished ? ' · 仅供参考' : ' · 涨跌幅度待公布'}`
-          : '调价时间待公布 · 仅供参考'
+            )}）`
+          : '调价时间待公布'
     }
   }
 
