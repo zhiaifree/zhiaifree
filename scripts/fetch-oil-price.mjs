@@ -5,8 +5,19 @@
  * - 构建前自动执行（见 package.json 的 build 脚本），也可手动 `pnpm oil` 刷新
  * - 上游接口不可用时保留原有文件，退出码 0，不影响构建
  *
+ * 数据结构：
+ *   {
+ *     "province": "江苏",        // 默认省，访客不在国内 / 查不到归属地时显示它
+ *     "fetchedAt": 1730000000000,
+ *     "provinces": {              // 全国各省的当前价，按需轮转刷新
+ *       "江苏": { "update_date": "...", "prices": [...], "fetchedAt": ... },
+ *       "广东": { ... }
+ *     },
+ *     "forecast": { ... }         // 全国口径的调价预测（各省通用）
+ *   }
+ *
  * 环境变量（可写进 .env，CI 里用 Secrets）：
- *   OIL_PRICE_PROVINCE  省份 / 直辖市。默认读 src/lib/constants.ts 的 OIL_PRICE.province
+ *   OIL_PRICE_PROVINCE  默认省份 / 直辖市。默认读 src/lib/constants.ts 的 OIL_PRICE.province
  *   APIZERO_KEY          apizero 的 API Key（匿名额度只有 2 次/天，登录后 20 次/天，建议配置）
  *   APIHZ_ID / APIHZ_KEY 接口盒的公共 ID 与 KEY（apizero 挂了时的备用价格源）
  *   OIL_PRICE_MIN_REFRESH_MINUTES  最短刷新间隔（分钟）。上游匿名额度是「每个接口每天 2 次」，
@@ -59,6 +70,21 @@ const APIHZ_API = "https://cn.apihz.cn/api/jinrong/youjia.php";
 const TIMEOUT = 8000;
 
 /**
+ * 上游覆盖的 31 个大陆省级行政区，按「来的访客多 → 少」排。
+ *
+ * 上游一次只能查一个省，而额度按天计（匿名 2 次/天、登录 20 次/天），
+ * 所以只能轮着抓：先抓默认省（它是访客查不到归属地时的兜底），
+ * 再按「最久没更新」依次补齐，额度用完就停，下一轮接着补。
+ * 排在前面的是人口大省，先覆盖它们，命中率最高。
+ */
+const PROVINCES = [
+  "广东", "浙江", "山东", "江苏", "四川", "河南", "河北", "湖南", "湖北",
+  "福建", "安徽", "北京", "上海", "天津", "陕西", "辽宁", "江西", "重庆",
+  "广西", "云南", "山西", "黑龙江", "吉林", "贵州", "内蒙古", "新疆",
+  "甘肃", "海南", "宁夏", "西藏", "青海",
+];
+
+/**
  * 调价发生后的「等上游缓存刷新」窗口。
  * 调价通常在 24 时生效，上游价格接口的缓存切换有延迟，
  * 这段时间内需要缩短刷新间隔，才能尽快拿到调价后的新价格。
@@ -70,51 +96,67 @@ const ADJUST_WAIT_REFRESH_MINUTES = Number(
   process.env.OIL_PRICE_ADJUST_WAIT_MINUTES || 60,
 );
 
+/**
+ * 取上游 JSON。
+ * quotaExceeded 表示「今天的额度用完了」——这是预期内的状态，不是接口故障，
+ * 调用方要区别对待：撞到额度就收工，不能当成失败重试。
+ */
 async function getJson(url, init = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT);
   try {
     const res = await fetch(url, { ...init, signal: controller.signal });
-    if (!res.ok) return null;
-    return await res.json();
+    const body = await res.json().catch(() => null);
+    if (res.status === 429 || body?.code === 4030) {
+      return { quotaExceeded: true, body };
+    }
+    if (!res.ok) return { error: true, body };
+    return { body };
   } catch {
-    return null;
+    return { error: true };
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** 主数据源：apizero（实时油价 + 调价预测） */
-async function fetchApiZero() {
+/** 主数据源：apizero 的调价预测（全国口径，各省通用） */
+async function fetchForecast() {
+  const res = await getJson(FORECAST_API, {
+    headers: APIZERO_KEY ? { Authorization: `Bearer ${APIZERO_KEY}` } : {},
+  });
+  if (res.quotaExceeded) return { quotaExceeded: true };
+  if (!res.body) return { error: true };
+  return { forecast: res.body.code === 0 ? res.body.data : null };
+}
+
+/** 主数据源：apizero 的单个省份油价 */
+async function fetchApiZeroProvince(province) {
   const headers = { "Content-Type": "application/json" };
   if (APIZERO_KEY) headers.Authorization = `Bearer ${APIZERO_KEY}`;
 
-  const [priceBody, forecastBody] = await Promise.all([
-    getJson(PRICE_API, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ province: PROVINCE }),
-    }),
-    getJson(FORECAST_API, {
-      headers: APIZERO_KEY ? { Authorization: `Bearer ${APIZERO_KEY}` } : {},
-    }),
-  ]);
-
-  return {
-    price: priceBody?.code === 0 ? priceBody.data : null,
-    forecast: forecastBody?.code === 0 ? forecastBody.data : null,
-  };
+  const res = await getJson(PRICE_API, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ province }),
+  });
+  if (res.quotaExceeded) return { quotaExceeded: true };
+  if (!res.body) return { error: true };
+  if (res.body.code !== 0) return { error: true };
+  return { data: res.body.data };
 }
 
-/** 备用价格源：接口盒（只有价格，没有预测） */
-async function fetchApiHz() {
+/** 备用价格源：接口盒（只有价格，没有调价信息） */
+async function fetchApiHz(province) {
   if (!APIHZ_ID || !APIHZ_KEY) return null;
 
   const url =
     `${APIHZ_API}?id=${encodeURIComponent(APIHZ_ID)}` +
     `&key=${encodeURIComponent(APIHZ_KEY)}` +
-    `&sheng=${encodeURIComponent(PROVINCE)}`;
-  const body = await getJson(url);
+    `&sheng=${encodeURIComponent(province)}`;
+  const res = await getJson(url);
+  if (!res.body) return null;
+
+  const body = res.body;
   if (body?.code !== 200 || !body?.data) return null;
 
   const zone = body.data.data1 ?? {};
@@ -132,7 +174,7 @@ async function fetchApiHz() {
   if (!prices.length) return null;
 
   return {
-    province: body.sheng || PROVINCE,
+    province: body.sheng || province,
     update_date: String(body.date ?? "").replace(/年|月/g, "-").replace(/日$/, ""),
     prices,
     next_adjustment: "",
@@ -209,7 +251,13 @@ function isTransitionalSnapshot(price) {
  * 判定依据：next_adjustment 指向的时刻已经过去（说明这份价格数据跨过了调价点，
  * 却还是旧价），或者它与预测接口给出的下一轮调价日不一致。
  */
-function isStaleSnapshot(price, forecast, existing = null, now = new Date()) {
+function isStaleSnapshot(
+  price,
+  forecast,
+  existing = null,
+  now = new Date(),
+  checkTransitional = true,
+) {
   if (!price) return false;
 
   const moment = parseAdjustmentMoment(price.next_adjustment);
@@ -228,7 +276,8 @@ function isStaleSnapshot(price, forecast, existing = null, now = new Date()) {
 
   // 过渡快照：上游没给出任何调价信息，无法确认它是最新的。
   // 本地那份带着调价信息，就不要用过渡快照把它盖掉。
-  if (isTransitionalSnapshot(price) && hasAdjustHint(existing)) {
+  // （接口盒本来就不返回调价信息，这条判据对它不适用）
+  if (checkTransitional && isTransitionalSnapshot(price) && hasAdjustHint(existing)) {
     return true;
   }
 
@@ -267,7 +316,8 @@ const ageMinutes = existing?.fetchedAt
 
 // 调价刚发生、上游缓存还没切过来时，用更短的间隔重试，
 // 否则「当前油价」会整轮停留在调价前的价格上
-const waitingForNewPrice = isAdjustWindowOpen(existing?.price);
+const currentSnapshot = existing?.provinces?.[PROVINCE] ?? existing?.price;
+const waitingForNewPrice = isAdjustWindowOpen(currentSnapshot);
 const refreshMinutes = waitingForNewPrice
   ? Math.min(MIN_REFRESH_MINUTES, ADJUST_WAIT_REFRESH_MINUTES)
   : MIN_REFRESH_MINUTES;
@@ -279,28 +329,89 @@ if (!FORCE && ageMinutes < refreshMinutes) {
   process.exit(0);
 }
 
-const { price, forecast } = await fetchApiZero();
-const finalPrice = price ?? (await fetchApiHz());
+// ── 1. 全国口径的调价预测（各省通用，单独计额度）─────────────────
+const forecastRes = await fetchForecast();
+// 预测抓失败时保留旧预测，别把已有的信息冲掉
+let forecast = forecastRes.forecast ?? existing?.forecast ?? null;
+if (forecastRes.quotaExceeded) {
+  console.warn("[oil-price] 预测接口今日额度已用完，沿用已有的预测数据");
+}
 
-if (!finalPrice) {
-  // 价格接口挂了、预测接口还活着：价格留着旧的，只把预测刷新掉
-  if (existing?.price && forecast) {
-    if (STRICT) {
-      console.error(
-        "[oil-price] 严格模式：价格接口不可用（只拿到调价预测），本次刷新判定为失败",
-      );
-      process.exit(1);
-    }
-    existing.forecast = forecast;
-    existing.fetchedAt = Date.now();
-    writeFileSync(OUT_FILE, JSON.stringify(existing, null, 2), "utf8");
-    console.log("[oil-price] 价格接口不可用，只更新了调价预测");
-    process.exit(0);
+// ── 2. 逐省抓当前价，按需轮转 ────────────────────────────────────
+const table = { ...(existing?.provinces ?? {}) };
+// 兼容旧格式：早期文件把省份快照放在顶层 price 上
+if (!Object.keys(table).length && existing?.price) {
+  table[existing.price.province || PROVINCE] = existing.price;
+}
+// 早期写入的省份条目没有 fetchedAt（那时还没按省抓）→ 用文件写入时间补齐，
+// 否则轮转排序会把它当成「从没抓过」，白占一次额度
+for (const [name, item] of Object.entries(table)) {
+  if (!item.fetchedAt) {
+    table[name] = { ...item, fetchedAt: existing?.fetchedAt ?? 0 };
+  }
+}
+
+/** 默认省优先（它是访客查不到归属地时的兜底），其余按「最久没更新」排 */
+const plan = [
+  PROVINCE,
+  ...PROVINCES.filter((p) => p !== PROVINCE).sort(
+    (a, b) => (table[a]?.fetchedAt ?? 0) - (table[b]?.fetchedAt ?? 0),
+  ),
+];
+
+let quotaHit = false;
+let updatedCount = 0;
+
+for (const province of plan) {
+  if (quotaHit) break;
+
+  const res = await fetchApiZeroProvince(province);
+  if (res.quotaExceeded) {
+    quotaHit = true;
+    break;
   }
 
-  console.warn(
-    "[oil-price] 上游接口暂时不可用，保留 public/oil-price.json 里的旧数据",
+  let data = res.data ?? null;
+  let source = "apizero";
+  if (!data) {
+    data = await fetchApiHz(province);
+    source = "apihz";
+  }
+
+  if (!data) {
+    console.warn(`[oil-price] ${province} 抓取失败，跳过`);
+    continue;
+  }
+
+  const prev = table[province];
+  // 过渡快照的判据只对 apizero 成立：接口盒本来就不返回调价信息
+  const stale = isStaleSnapshot(
+    data,
+    forecast,
+    prev,
+    new Date(),
+    source === "apizero",
   );
+
+  if (stale) {
+    console.warn(
+      `[oil-price] ${province} 上游返回的仍是调价前的旧快照，保留本地数据`,
+    );
+    continue;
+  }
+
+  table[province] = { ...data, fetchedAt: Date.now() };
+  updatedCount += 1;
+}
+
+if (quotaHit) {
+  console.warn(
+    "[oil-price] 价格接口今日额度已用完，本轮到此为止，剩下的省份下次轮换时再抓",
+  );
+}
+
+if (!updatedCount && !Object.keys(table).length) {
+  console.warn("[oil-price] 上游接口暂时不可用，且本地还没有任何省份数据");
   if (STRICT) {
     console.error("[oil-price] 严格模式：上游接口不可用，本次刷新判定为失败");
     process.exit(1);
@@ -308,60 +419,36 @@ if (!finalPrice) {
   process.exit(0);
 }
 
-// 上游价格接口有缓存层：调价后它可能仍返回调价前的旧价格。
-// 这种数据不能当作「当前油价」写进去，否则页面会一直显示上一轮的价格。
-const stale = isStaleSnapshot(finalPrice, forecast, existing?.price);
-
-if (stale) {
-  console.warn(
-    "[oil-price] 上游返回的仍是调价前的旧价格（缓存尚未刷新），本次不覆盖已有的当前油价",
-  );
-
-  // 已有数据同样陈旧时也没有更新的价值，保留原样并按失败处理
-  if (!existing?.price || isStaleSnapshot(existing.price, existing.forecast, existing.price)) {
-    if (STRICT) {
-      console.error(
-        "[oil-price] 严格模式：上游价格快照已陈旧且本地无有效数据，本次刷新判定为失败",
-      );
-      process.exit(1);
-    }
-    console.warn("[oil-price] 本地也没有更新一轮的价格，保持现有数据不变");
-    process.exit(0);
-  }
-
-  // 本地有有效价格：只刷新预测部分，当前油价保持不动
-  existing.forecast = forecast;
-  existing.fetchedAt = Date.now();
-  writeFileSync(OUT_FILE, JSON.stringify(existing, null, 2), "utf8");
-  console.log("[oil-price] 保留已有的当前油价，只更新了调价预测");
-  process.exit(0);
-}
-
 const payload = {
-  province: finalPrice.province || PROVINCE,
+  province: PROVINCE,
   fetchedAt: Date.now(),
-  price: finalPrice,
+  provinces: table,
   forecast,
 };
 
 writeFileSync(OUT_FILE, JSON.stringify(payload, null, 2), "utf8");
 
-const summary = finalPrice.prices
-  .filter((p) => p.type.startsWith("gasoline"))
+const current = table[PROVINCE];
+const summary = current?.prices
+  ?.filter((p) => p.type.startsWith("gasoline"))
   .map((p) => `${p.type.replace("gasoline_", "")}# ${p.price}`)
   .join("  ");
 const trend = forecast?.prediction
   ? `${forecast.prediction.direction} ${forecast.prediction.estimated_change_per_ton} 元/吨`
   : "预测暂缺";
-console.log(`[oil-price] ${payload.province} ${summary}  |  ${trend}`);
 console.log(
-  `[oil-price] 数据日期 ${finalPrice.update_date || "-"}，写入时间 ${new Date(
+  `[oil-price] 本轮更新 ${updatedCount} 个省，共 ${Object.keys(table).length}/31 个省有数据`,
+);
+console.log(`[oil-price] ${PROVINCE} ${summary || "-"}  |  ${trend}`);
+console.log(
+  `[oil-price] 数据日期 ${current?.update_date || "-"}，写入时间 ${new Date(
     payload.fetchedAt,
   ).toLocaleString("zh-CN")}`,
 );
 
 if (!APIZERO_KEY) {
   console.warn(
-    "[oil-price] 提示：匿名额度 5 次/天，登录后 20 次/天（apizero.cn/account/keys）",
+    "[oil-price] 提示：匿名额度 2 次/天，登录后 20 次/天（apizero.cn/account/keys）。" +
+      "配了 Key 才能一天把 31 个省轮一遍",
   );
 }

@@ -60,10 +60,21 @@ export interface RawForecastPayload {
 }
 
 /** public/oil-price.json 的结构 */
+export interface RawProvincePrice extends RawPricePayload {
+  /** 这个省的数据是什么时候抓的 */
+  fetchedAt?: number;
+}
+
 export interface RawOilFile {
+  /** 默认省：访客不在国内、或查不到归属地时显示它 */
   province: string;
+  /** 数据文件写入时间 */
   fetchedAt: number;
-  price: RawPricePayload | null;
+  /** 全国各省的当前价，按需轮转刷新，没抓到的省不在里面 */
+  provinces?: Record<string, RawProvincePrice>;
+  /** 旧格式：单个省的快照（现在的数据是按省存进 provinces 的） */
+  price?: RawPricePayload | null;
+  /** 全国口径的调价预测，各省通用 */
   forecast: RawForecastPayload | null;
 }
 
@@ -209,11 +220,16 @@ function formatIsoDate(date: Date): string {
 /** 把上游原始数据整理成卡片需要的结构 */
 export function normalizeOilData(
   raw: RawOilFile | null,
-  fallbackProvince = "",
+  province = "",
 ): OilSnapshot | null {
-  if (!raw?.price) return null;
+  if (!raw) return null;
 
-  const priceData = raw.price;
+  // 取访客所在省的数据；没抓到就退回默认省，再退回旧格式的单省数据
+  const table = raw.provinces ?? {};
+  const priceData =
+    (province && table[province]) || table[raw.province] || raw.price;
+  if (!priceData) return null;
+
   const prediction = raw.forecast?.prediction;
 
   // 上游缓存里可能还留着调价前的价格，这时不能把它当作「当前油价」
@@ -283,7 +299,7 @@ export function normalizeOilData(
       : 0;
 
   return {
-    province: priceData.province || raw.province || fallbackProvince,
+    province: priceData.province || province || raw.province,
     // 上游缓存快照里这个字段可能是 null，兜底用抓取时间，至少能显示「哪天抓的」
     updateDate:
       priceData.update_date ||
@@ -300,16 +316,12 @@ export function normalizeOilData(
   };
 }
 
-/** 读取同源的 oil-price.json 并整理 */
-export async function loadOilFile(
-  url: string,
-  fallbackProvince = "",
-): Promise<OilSnapshot | null> {
+/** 读取同源的 oil-price.json 原始数据 */
+export async function loadRawOilFile(url: string): Promise<RawOilFile | null> {
   try {
     const res = await fetch(url, { headers: { Accept: "application/json" } });
     if (!res.ok) return null;
-    const raw = (await res.json()) as RawOilFile;
-    return normalizeOilData(raw, fallbackProvince);
+    return (await res.json()) as RawOilFile;
   } catch {
     return null;
   }

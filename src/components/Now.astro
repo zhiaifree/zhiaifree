@@ -89,6 +89,7 @@ const footer = snapshot
     class="grid grid-cols-[auto_auto_auto_auto] justify-start gap-x-2 gap-y-1 w-full list-none p-0 m-0 text-xs"
     id="oil-list"
     data-oil-fetched-at={snapshot?.fetchedAt ?? 0}
+    data-oil-province={snapshot?.province ?? ''}
   >
     {
       rows.map((row) => (
@@ -130,14 +131,23 @@ const footer = snapshot
 
 <script>
   import {
-    loadOilFile,
+    loadRawOilFile,
+    normalizeOilData,
     formatChange,
     formatPrice,
     formatAdjustDate,
     formatCountdown,
     changeClass,
   } from '../lib/oilPrice'
+  import { detectVisitorProvince } from '../lib/visitorProvince'
   import { OIL_PRICE } from '../lib/constants'
+
+  /**
+   * 访客所在省份。
+   * null 表示查不到（不在国内、或归属地接口挂了）→ 按默认省显示。
+   * 涨跌幅度是全国统一的，各省一样，所以只需要换「基准价」。
+   */
+  let visitorProvince: string | null = null
 
   const render = (snapshot: {
     province: string
@@ -204,19 +214,56 @@ const footer = snapshot
     }
   }
 
+  /**
+   * 拉数据并按访客省份渲染。
+   * 数据没更新、显示的省份也没变时就不用重绘。
+   */
   const refresh = async () => {
-    const snapshot = await loadOilFile('/oil-price.json', OIL_PRICE.province)
+    const raw = await loadRawOilFile('/oil-price.json')
+    if (!raw) return
+
+    const snapshot = normalizeOilData(raw, visitorProvince ?? OIL_PRICE.province)
     if (!snapshot) return
 
     const list = document.querySelector<HTMLElement>('#oil-list')
     const current = Number(list?.dataset.oilFetchedAt ?? 0)
-    if (snapshot.fetchedAt <= current) return
+    const currentProvince = list?.dataset.oilProvince ?? ''
+    // 数据变新了，或者换成了访客所在省（省份变了价格也变了），才重绘
+    if (snapshot.fetchedAt <= current && snapshot.province === currentProvince) return
 
     render(snapshot)
-    if (list) list.dataset.oilFetchedAt = String(snapshot.fetchedAt)
+    if (list) {
+      list.dataset.oilFetchedAt = String(snapshot.fetchedAt)
+      list.dataset.oilProvince = snapshot.province
+    }
   }
 
-  refresh()
-  // 服务端每天零点更新一次数据文件，这里定期同步，页面一直开着也能拿到新值
-  setInterval(refresh, 30 * 60 * 1000)
+  const boot = async () => {
+    // 数据文件和归属地查询互不依赖，并行发起，谁先回来都等齐再渲染
+    const [raw, province] = await Promise.all([
+      loadRawOilFile('/oil-price.json'),
+      detectVisitorProvince(),
+    ])
+    visitorProvince = province
+
+    if (raw) {
+      const snapshot = normalizeOilData(
+        raw,
+        visitorProvince ?? OIL_PRICE.province,
+      )
+      if (snapshot) {
+        render(snapshot)
+        const list = document.querySelector<HTMLElement>('#oil-list')
+        if (list) {
+          list.dataset.oilFetchedAt = String(snapshot.fetchedAt)
+          list.dataset.oilProvince = snapshot.province
+        }
+      }
+    }
+
+    // 服务端每天零点更新一次数据文件，这里定期同步，页面一直开着也能拿到新值
+    setInterval(refresh, 30 * 60 * 1000)
+  }
+
+  boot()
 </script>

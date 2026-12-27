@@ -1,44 +1,47 @@
 {
   "province": "江苏",
-  "fetchedAt": 1798299322750,
-  "price": {
-    "province": "江苏",
-    "update_date": "2026-12-26",
-    "prices": [
-      {
-        "name": "92号汽油",
-        "type": "gasoline_92",
-        "price": 7.77,
-        "unit": "元/升"
-      },
-      {
-        "name": "95号汽油",
-        "type": "gasoline_95",
-        "price": 8.26,
-        "unit": "元/升"
-      },
-      {
-        "name": "98号汽油",
-        "type": "gasoline_98",
-        "price": 10.33,
-        "unit": "元/升"
-      },
-      {
-        "name": "0号柴油",
-        "type": "diesel_0",
-        "price": 7.42,
-        "unit": "元/升"
-      },
-      {
-        "name": "-10号柴油",
-        "type": "diesel_-10",
-        "price": 7.86,
-        "unit": "元/升"
-      }
-    ],
-    "next_adjustment": "下次油价1月8日24时调整",
-    "forecast": null,
-    "next_adjust_date": "2027-01-08"
+  "fetchedAt": 1798343450052,
+  "provinces": {
+    "江苏": {
+      "province": "江苏",
+      "update_date": "2026-12-26",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.77,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.26,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 10.33,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.42,
+          "unit": "元/升"
+        },
+        {
+          "name": "-10号柴油",
+          "type": "diesel_-10",
+          "price": 7.86,
+          "unit": "元/升"
+        }
+      ],
+      "next_adjustment": "下次油价1月8日24时调整",
+      "forecast": null,
+      "next_adjust_date": "2027-01-08",
+      "fetchedAt": 1798343450052
+    }
   },
   "forecast": {
     "crude_oil": {
@@ -49,16 +52,16 @@
       "source": "sina_finance"
     },
     "next_adjust_date": "2027-01-08",
-    "days_remaining": 13,
+    "days_remaining": 12,
     "prediction": {
-      "direction": "暂无数据",
-      "direction_emoji": "",
-      "estimated_change_per_ton": null,
-      "estimated_change_per_liter": null,
-      "confidence": null,
-      "analysis": "本轮变化率暂未公布，请以正式调价公告为准",
-      "as_of": null,
-      "change_rate": null
+      "direction": "上涨",
+      "direction_emoji": "📈",
+      "estimated_change_per_ton": 90,
+      "estimated_change_per_liter": 0.067,
+      "confidence": "低",
+      "analysis": "变化率1.90%，预计上调油价90元/吨",
+      "as_of": "2026-12-25",
+      "change_rate": 1.9
     }
   }
 }
