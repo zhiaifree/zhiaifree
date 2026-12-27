@@ -252,11 +252,20 @@ const footer = snapshot
         visitorProvince ?? OIL_PRICE.province,
       )
       if (snapshot) {
-        render(snapshot)
         const list = document.querySelector<HTMLElement>('#oil-list')
-        if (list) {
-          list.dataset.oilFetchedAt = String(snapshot.fetchedAt)
-          list.dataset.oilProvince = snapshot.province
+        const current = Number(list?.dataset.oilFetchedAt ?? 0)
+        const currentProvince = list?.dataset.oilProvince ?? ''
+        // 拿到的数据比页面上已渲染的还旧，就别拿它覆盖（构建期读到的可能更新）；
+        // 但省份变了必须重绘——那才是访客要看的价
+        if (
+          snapshot.fetchedAt > current ||
+          snapshot.province !== currentProvince
+        ) {
+          render(snapshot)
+          if (list) {
+            list.dataset.oilFetchedAt = String(snapshot.fetchedAt)
+            list.dataset.oilProvince = snapshot.province
+          }
         }
       }
     }

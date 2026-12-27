@@ -319,7 +319,14 @@ export function normalizeOilData(
 /** 读取同源的 oil-price.json 原始数据 */
 export async function loadRawOilFile(url: string): Promise<RawOilFile | null> {
   try {
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    // cache: "no-cache" = 每次都向服务器校验一次（命中就是 304，不传正文）。
+    // 这个文件是独立于站点发布单独更新的（定时任务每天替换两次），
+    // 不校验的话浏览器会按启发式缓存一直用旧文件，
+    // 页面上就会显示上一轮的涨跌幅度。
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      cache: "no-cache",
+    });
     if (!res.ok) return null;
     return (await res.json()) as RawOilFile;
   } catch {
