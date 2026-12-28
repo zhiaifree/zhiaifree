@@ -158,19 +158,35 @@ export interface OilSnapshot {
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
+/**
+ * 时间一律按北京时间口径算。
+ *
+ * 上游的调价时刻是北京时间（"1月8日24时" = 北京时间 1月9日 0 点），
+ * 抓取脚本那边也统一按 UTC+8 算，两边必须对得上。
+ * 国内不实行夏令时，偏移量是固定的，不需要按地区查时区。
+ */
+const CN_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+/** 当前时刻对应的「北京时间」的 Date（用 getUTC* 取值就是北京时间的年月日时分） */
+function cnNow(now: number = Date.now()): Date {
+  return new Date(now + CN_OFFSET_MS);
+}
+
+/** 北京时间某个自然日 0 点对应的时间戳 */
+function cnMidnight(year: number, month: number, day: number): number {
+  return Date.UTC(year, month - 1, day) - CN_OFFSET_MS;
+}
+
 /** 从「下次油价10月29日24时调整」这类文案里抠出日期 */
 function parseAdjustDate(text: string): string {
   const matched = /(\d{1,2})月(\d{1,2})日/.exec(text ?? "");
   if (!matched) return "";
-  const year = new Date().getFullYear();
+  const year = cnNow().getUTCFullYear();
   const month = String(matched[1]).padStart(2, "0");
   const day = String(matched[2]).padStart(2, "0");
   // 文案里没有年份：12 月看到「1月8日」说的是下一年 1 月，年份要顺延
-  const candidate = new Date(`${year}-${month}-${day}T00:00:00`);
-  if (
-    !Number.isNaN(candidate.getTime()) &&
-    candidate.getTime() - Date.now() < -180 * 86400000
-  ) {
+  const candidate = cnMidnight(Number(year), Number(month), Number(day));
+  if (candidate - Date.now() < -180 * 86400000) {
     return `${year + 1}-${month}-${day}`;
   }
   return `${year}-${month}-${day}`;
@@ -187,15 +203,11 @@ function parseAdjustDate(text: string): string {
 function parseAdjustMoment(text: string): Date | null {
   const matched = /(\d{1,2})月(\d{1,2})日/.exec(text ?? "");
   if (!matched) return null;
-  const year = new Date().getFullYear();
+  const year = cnNow().getUTCFullYear();
   const month = Number(matched[1]);
   const day = Number(matched[2]);
 
-  const build = (y: number) => {
-    const moment = new Date(y, month - 1, day);
-    moment.setDate(moment.getDate() + 1);
-    return moment;
-  };
+  const build = (y: number) => new Date(cnMidnight(y, month, day + 1));
 
   const moment = build(year);
   // 解析出来的时间点已经过去半年以上 → 文案说的是下一年
@@ -239,13 +251,27 @@ export function isStalePrice(
   return false;
 }
 
+/**
+ * 距离某个日期还有几天。
+ * 两个日期都按北京时间算：调价时刻是北京时间定的，
+ * 拿访客所在时区的「今天」去减，海外访客会差一天。
+ */
 function daysUntil(iso: string): number {
   if (!iso) return 0;
-  const target = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(target.getTime())) return 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - today.getTime()) / 86400000);
+  const matched = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!matched) return 0;
+  const target = cnMidnight(
+    Number(matched[1]),
+    Number(matched[2]),
+    Number(matched[3]),
+  );
+  const now = cnNow();
+  const today = cnMidnight(
+    now.getUTCFullYear(),
+    now.getUTCMonth() + 1,
+    now.getUTCDate(),
+  );
+  return Math.round((target - today) / 86400000);
 }
 
 /** 兜底用抓取时间当「更新日期」，格式与上游的 YYYY-MM-DD 保持一致 */

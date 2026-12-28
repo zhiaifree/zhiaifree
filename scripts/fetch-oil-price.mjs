@@ -255,6 +255,36 @@ function readExisting() {
 const round2 = (value) => Math.round(value * 100) / 100;
 
 /**
+ * 调价时刻一律按北京时间算。
+ *
+ * 上游给的「1月8日24时」= 北京时间 1月9日 0 点。
+ * 但本地开发机是 Asia/Shanghai、GitHub Actions 的 runner 是 UTC，
+ * 用 new Date(y, m, d) 这种「本地时区」写法，同一段逻辑在两处会算出相差
+ * 8 小时的时间点：CI 里判断「调价时刻还没到」，页面就得多显示 8 小时的旧价。
+ * 国内不实行夏令时，UTC+8 是固定偏移，直接按它算最省事也最不会错。
+ */
+const CN_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+/** 当前时刻对应的「北京时间」的 Date（用 getUTC* 取值就是北京时间的年月日时分） */
+function cnNow(now = Date.now()) {
+  return new Date(now + CN_OFFSET_MS);
+}
+
+/** 北京时间某个自然日 0 点对应的时间戳（day 传 32 之类会自动进位） */
+function cnMidnight(year, month, day) {
+  return Date.UTC(year, month - 1, day) - CN_OFFSET_MS;
+}
+
+/** 把时间戳格式化成北京时间的 YYYY-MM-DD */
+function formatCnDate(ts) {
+  const d = new Date(ts + CN_OFFSET_MS);
+  const year = d.getUTCFullYear();
+  const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * 从「下次油价11月26日24时调整」这类文案里解析出调价时刻（当天 24 时，即次日 0 点）。
  *
  * 文案里没有年份：12 月看到「1月8日」说的是下一年 1 月，年份必须顺延。
@@ -266,13 +296,11 @@ function parseAdjustmentMoment(text) {
   if (!matched) return null;
   const month = Number(matched[1]);
   const day = Number(matched[2]);
-  const year = new Date().getFullYear();
+  const year = cnNow().getUTCFullYear();
 
   const build = (y) => {
-    // 「11月26日24时」= 11 月 27 日 0 点，按本地时区构造
-    const moment = new Date(y, month - 1, day, 0, 0, 0, 0);
-    moment.setDate(moment.getDate() + 1);
-    return moment;
+    // 「11月26日24时」= 11 月 27 日 0 点（北京时间）
+    return new Date(cnMidnight(y, month, day + 1));
   };
 
   const moment = build(year);
@@ -283,20 +311,15 @@ function parseAdjustmentMoment(text) {
   return moment;
 }
 
-/** 调价日当天 24 时（= 次日 0 点）的时间戳 */
+/** 调价日当天 24 时（= 次日 0 点，北京时间）的时间戳 */
 function adjustMomentOf(dateText) {
   const matched = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText ?? "");
   if (!matched) return 0;
-  const moment = new Date(
+  return cnMidnight(
     Number(matched[1]),
-    Number(matched[2]) - 1,
+    Number(matched[2]),
     Number(matched[3]) + 1,
-    0,
-    0,
-    0,
-    0,
   );
-  return moment.getTime();
 }
 
 /** 上游快照里有没有可用的调价信息（文案或日期，任一有即可） */
@@ -344,13 +367,11 @@ function isStaleSnapshot(
   }
 
   // 预测接口给出的下一轮调价日，比价格接口自报的更晚 → 价格接口落后了一轮
+  // 预测接口的日期是「当天 24 时调整」，换算成时刻同样要走北京时间
   const nextFromForecast = forecast?.next_adjust_date;
   if (moment && nextFromForecast) {
-    const forecastMoment = new Date(`${nextFromForecast}T00:00:00`);
-    if (
-      !Number.isNaN(forecastMoment.getTime()) &&
-      forecastMoment.getTime() > moment.getTime()
-    ) {
+    const forecastMoment = adjustMomentOf(nextFromForecast);
+    if (forecastMoment && forecastMoment > moment.getTime()) {
       return true;
     }
   }
@@ -696,20 +717,12 @@ if (quotaHit) {
 }
 
 // ── 5. 算出各省当前应该显示的价格，写文件 ────────────────────────
-/** 按本地时区格式化成 YYYY-MM-DD（adjustAt 是本地时间的零点，不能用 UTC） */
-function formatLocalDate(ts) {
-  const d = new Date(ts);
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
-}
-
 for (const [name, item] of Object.entries(table)) {
   item.prices = effectivePrices(item, cycle);
   // 显示用的生效日期：官方价日期，和「本地推算用到的最近一次调价日」取新的那个
   const lastBoundary = cycle.boundaries[cycle.boundaries.length - 1];
   const boundaryDate = lastBoundary
-    ? formatLocalDate(lastBoundary.adjustAt)
+    ? formatCnDate(lastBoundary.adjustAt)
     : "";
   item.effectiveDate =
     boundaryDate && boundaryDate > (item.update_date ?? "")
