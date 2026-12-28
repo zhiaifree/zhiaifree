@@ -115,6 +115,18 @@ export interface RawOilFile {
   price?: RawPricePayload | null;
   /** 全国口径的调价预测，各省通用 */
   forecast: RawForecastPayload | null;
+  /** 抓取脚本最后一轮的结果，排查用 */
+  lastRun?: {
+    at: number;
+    /** 这轮核对成功几个省 */
+    verified: number;
+    /** 是否撞到上游额度 */
+    quotaHit?: boolean;
+    /** 是否鉴权失败 */
+    authFailed?: boolean;
+    /** 最后一次失败的原因 */
+    error?: string | null;
+  };
 }
 
 export interface OilGradePrice {

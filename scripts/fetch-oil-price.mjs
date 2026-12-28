@@ -172,15 +172,49 @@ async function getJson(url, init = {}) {
   }
 }
 
+/**
+ * 本轮最后一次失败的原因。
+ *
+ * 「额度用尽」和「Key 出问题」都表现为抓不到数据，但处理方式完全不同：
+ * 前者明天自动恢复，后者会让任务一直绿着、数据却一直不更新。
+ * 所以把原因记下来写进数据文件，排查时不用去翻 CI 日志。
+ */
+let lastError = null;
+/** 本轮有没有遇到鉴权类错误（有的话严格模式下要让任务变红） */
+let authFailed = false;
+
+/** 把失败原因翻成人话，记到 lastError 里 */
+function noteError(scope, body) {
+  const code = body?.code;
+  if (code && AUTH_ERRORS[code]) {
+    authFailed = true;
+    lastError = `${scope} 鉴权失败（${code}）：${AUTH_ERRORS[code]}`;
+  } else if (body?.code === 4030) {
+    lastError = `${scope} 今日额度已用完`;
+  } else if (code) {
+    lastError = `${scope} 上游返回 code ${code}${body?.msg ? `：${body.msg}` : ""}`;
+  } else {
+    lastError = `${scope} 请求失败（网络错误或上游无响应）`;
+  }
+  console.warn(`[oil-price] ${lastError}`);
+}
+
 /** 主数据源：apizero 的调价预测（全国口径，各省通用） */
 async function fetchForecast() {
   const res = await getJson(FORECAST_API, {
     headers: APIZERO_KEY ? { Authorization: `Bearer ${APIZERO_KEY}` } : {},
   });
-  if (res.quotaExceeded) return { quotaExceeded: true };
-  if (!res.body) return { error: true };
+  if (res.quotaExceeded) {
+    noteError("预测接口", res.body);
+    return { quotaExceeded: true };
+  }
+  if (!res.body) {
+    noteError("预测接口", null);
+    return { error: true };
+  }
   if (res.body.code !== 0) {
     warnAuthError(res.body);
+    noteError("预测接口", res.body);
     return { error: true };
   }
   return { forecast: res.body.data };
@@ -196,10 +230,17 @@ async function fetchApiZeroProvince(province) {
     headers,
     body: JSON.stringify({ province }),
   });
-  if (res.quotaExceeded) return { quotaExceeded: true };
-  if (!res.body) return { error: true };
+  if (res.quotaExceeded) {
+    noteError("价格接口", res.body);
+    return { quotaExceeded: true };
+  }
+  if (!res.body) {
+    noteError("价格接口", null);
+    return { error: true };
+  }
   if (res.body.code !== 0) {
     warnAuthError(res.body);
+    noteError("价格接口", res.body);
     return { error: true };
   }
   return { data: res.body.data };
@@ -750,6 +791,18 @@ const payload = {
   cycle,
   provinces: table,
   forecast,
+  /**
+   * 本轮刷新的结果，排查用：
+   * verified = 这轮核对成功几个省，quotaHit = 是否撞到额度，
+   * error = 最后一次失败的原因（没有失败就是 null）
+   */
+  lastRun: {
+    at: Date.now(),
+    verified: updatedCount,
+    quotaHit,
+    authFailed,
+    error: lastError,
+  },
 };
 
 writeFileSync(OUT_FILE, JSON.stringify(payload, null, 2), "utf8");

@@ -158,3 +158,20 @@ jobs:
             done
             echo "错误：容器内的数据文件更新失败"
             exit 1
+
+      # 抓不到上游时「额度用尽」和「Key 出问题」要分开看：
+      # 前者明天自动恢复，后者会让任务一直绿着、数据却一直不更新。
+      # 所以把本轮结果打进日志，鉴权失败则让任务变红。
+      # 放在最后一步：数据已经上线了，即使这里报错也不影响站点。
+      - name: Report upstream status
+        run: |
+          node -e "
+            const fs = require('fs');
+            const d = JSON.parse(fs.readFileSync('public/oil-price.json', 'utf8'));
+            const r = d.lastRun || {};
+            console.log('[oil-price] 本轮核对 ' + (r.verified || 0) + ' 个省' + (r.quotaHit ? '（额度已用完）' : '') + (r.error ? '，最后错误：' + r.error : ''));
+            if (r.authFailed) {
+              console.error('[oil-price] 上游鉴权失败，本次刷新判定为失败');
+              process.exit(1);
+            }
+          "
