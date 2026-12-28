@@ -30,7 +30,10 @@
  *   APIHZ_ID / APIHZ_KEY 接口盒的公共 ID 与 KEY（apizero 挂了时的备用价格源）
  *   OIL_PRICE_MIN_REFRESH_MINUTES  最短刷新间隔（分钟）。默认 360 分钟（6 小时）
  *   OIL_PRICE_VERIFY_PER_DAY       平时每天核对几个省（默认 2）
- *   OIL_PRICE_VERIFY_AFTER_ADJUST  刚调完价后每天核对几个省（默认 8）
+ *   OIL_PRICE_VERIFY_AFTER_ADJUST  刚调完价后每天核对几个省（默认 6）
+ *   OIL_PRICE_MAX_DAILY_CALLS      一天最多调上游多少次（默认 18）。账号没充值，
+ *                                  只能靠每天的免费额度，这个上限保证手动触发
+ *                                  再多次也吃不掉当天的额度
  *   OIL_PRICE_FORCE=1               忽略上面的间隔，强制抓一次
  *   OIL_PRICE_STRICT=1              抓不到上游时以退出码 1 失败（定时刷新任务用）
  */
@@ -77,6 +80,15 @@ const VERIFY_PER_DAY = Number(process.env.OIL_PRICE_VERIFY_PER_DAY || 2);
 const VERIFY_AFTER_ADJUST = Number(
   process.env.OIL_PRICE_VERIFY_AFTER_ADJUST || 6,
 );
+/**
+ * 一天最多调多少次上游。
+ *
+ * 上游的免费额度按天计，用完了当天再调就报 4022/4030，第二天才恢复。
+ * 这里设一个比上游额度略低的硬上限：即使手动触发很多次，
+ * 也不会把一整天的额度提前吃光。
+ * 正常用量：一天两次定时任务 × (1 次额度查询 + 1 次预测 + 2~6 次核对) = 8~16 次。
+ */
+const MAX_DAILY_CALLS = Number(process.env.OIL_PRICE_MAX_DAILY_CALLS || 18);
 
 const PRICE_API = "https://v1.apizero.cn/api/oil-price";
 const FORECAST_API =
@@ -618,6 +630,23 @@ if (usage) {
   );
 }
 
+/**
+ * 当天还能调多少次价格接口。
+ *
+ * 上游的免费额度是按天算的（日额度用完当天再调就报 4022 / 4030），
+ * 手动触发几次就可能把一整天的额度吃掉，第二天全部落空。
+ * 所以这里拿 user-info 报上来的「今日已用次数」当硬上限：
+ * 剩下的额度只用来核对几个省，省得再多也不超。
+ *
+ * 本轮已经花掉的两次（额度查询 + 调价预测）也算进去。
+ */
+const usedToday = (usage?.todayCalls ?? 0) + 2;
+const budgetLeft = Math.max(0, MAX_DAILY_CALLS - usedToday);
+console.log(
+  `[oil-price] 今日调用预算：已用 ${usedToday} 次，还能再调 ${budgetLeft} 次` +
+    `（上限 ${MAX_DAILY_CALLS} 次）`,
+);
+
 // ── 2. 调价固化：本地时间过了调价时刻，就用上一轮的每吨变化推算新价 ──
 let justAdjusted = false;
 const lastBoundary = cycle.boundaries[cycle.boundaries.length - 1] ?? null;
@@ -699,7 +728,18 @@ const verifyCount =
   justAdjusted || (daysSinceAdjust >= 0 && daysSinceAdjust < 7)
     ? VERIFY_AFTER_ADJUST
     : VERIFY_PER_DAY;
-const plan = pickProvinces(verifyCount);
+
+// 额度不够就少核对几个省，但一个都不停——完全停下会让各省的数据一直停在旧值
+const planSize = Math.min(verifyCount, budgetLeft);
+let dailyBudgetHit = false;
+if (planSize < verifyCount) {
+  dailyBudgetHit = true;
+  console.warn(
+    `[oil-price] 今日调用额度只剩 ${budgetLeft} 次，这轮只核对 ${planSize} 个省` +
+      `（原计划 ${verifyCount} 个）`,
+  );
+}
+const plan = pickProvinces(planSize);
 
 let quotaHit = false;
 let updatedCount = 0;
@@ -859,6 +899,9 @@ const payload = {
     authFailed,
     balanceExceeded,
     error: lastError,
+    /** 今日调用预算用满了，这轮少核对了几个省 */
+    dailyBudgetHit,
+    budgetLeft,
     /**
      * 额度快照（只放次数类信息，余额留在服务器上的 apizero-usage.json，不公开）
      */

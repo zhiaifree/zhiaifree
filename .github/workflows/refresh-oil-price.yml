@@ -5,12 +5,14 @@ name: Refresh oil price
 # 不重建镜像、不重启站点、没有停机。
 #
 # ── 额度预算 ──
-# 上游一次只能查一个省，登录后的额度是「每个接口每天 20 次」。
+# 上游一次只能查一个省，账号没充值、只能靠每天的免费额度。
 # 所以数据分成两层（见 scripts/fetch-oil-price.mjs）：
 #   周期层：全国口径的涨跌幅度和调价时间，每天 1 次预测接口；
 #   基础层：各省官方限价，平时每天只轮转核对 2 个省，
 #           刚调完价的那一周多核对一些（每天 6 个）。
-# 一天两次定时任务 = 最多 2×(1+6) = 14 次，加手动触发仍在 20 次内。
+# 一天两次定时任务 = 最多 2×(1+6) = 14 次，加手动触发仍在额度内。
+# 脚本还会用 user-info 报上来的「今日已用次数」当硬上限（默认 18 次），
+# 手动触发再多也吃不掉当天的额度。
 on:
   # 一天只跑 2 次，间隔 12 小时。
   #
@@ -78,6 +80,9 @@ jobs:
           # （一轮 6 个 × 一天 2 次 = 12 次，加预测接口共 14 次，仍在 20 次/天内）
           OIL_PRICE_VERIFY_PER_DAY: ${{ vars.OIL_PRICE_VERIFY_PER_DAY || '2' }}
           OIL_PRICE_VERIFY_AFTER_ADJUST: ${{ vars.OIL_PRICE_VERIFY_AFTER_ADJUST || '6' }}
+          # 一天最多调上游多少次。账号没充值，只能靠每天的免费额度，
+          # 所以这里设一个比上游额度略低的硬上限：手动触发再多也吃不掉当天额度。
+          OIL_PRICE_MAX_DAILY_CALLS: ${{ vars.OIL_PRICE_MAX_DAILY_CALLS || '18' }}
         run: node scripts/fetch-oil-price.mjs
 
       # 注意：scp-action 默认保留源目录层级，不加 strip_components 的话
@@ -178,6 +183,9 @@ jobs:
             console.log('[oil-price] 本轮核对 ' + (r.verified || 0) + ' 个省' + (r.quotaHit ? '（额度已用完）' : '') + (r.error ? '，最后错误：' + r.error : ''));
             if (u.todayCalls !== undefined && u.todayCalls !== null) {
               console.log('[oil-price] 今日已调用 ' + u.todayCalls + ' 次，试用剩余 ' + u.trialRemaining + ' 次');
+            }
+            if (r.dailyBudgetHit) {
+              console.warn('[oil-price] 今日调用预算快用完了，这轮少核对了几个省（还剩 ' + r.budgetLeft + ' 次额度）');
             }
             if (r.authFailed) {
               console.error('[oil-price] 上游鉴权失败，本次刷新判定为失败');

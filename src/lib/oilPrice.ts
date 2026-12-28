@@ -126,6 +126,10 @@ export interface RawOilFile {
     authFailed?: boolean;
     /** 是否余额不足（要去充值） */
     balanceExceeded?: boolean;
+    /** 今日调用预算用满了，这轮少核对了几个省 */
+    dailyBudgetHit?: boolean;
+    /** 今日还能再调多少次 */
+    budgetLeft?: number;
     /** 最后一次失败的原因 */
     error?: string | null;
     /** 额度快照（次数类信息，余额不公开） */
