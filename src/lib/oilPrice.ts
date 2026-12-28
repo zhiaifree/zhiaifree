@@ -124,8 +124,17 @@ export interface RawOilFile {
     quotaHit?: boolean;
     /** 是否鉴权失败 */
     authFailed?: boolean;
+    /** 是否余额不足（要去充值） */
+    balanceExceeded?: boolean;
     /** 最后一次失败的原因 */
     error?: string | null;
+    /** 额度快照（次数类信息，余额不公开） */
+    usage?: {
+      todayCalls?: number | null;
+      trialRemaining?: number | null;
+      trialUsed?: number | null;
+      plansRemaining?: number[];
+    } | null;
   };
 }
 

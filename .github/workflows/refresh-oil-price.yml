@@ -101,6 +101,18 @@ jobs:
           strip_components: 1
           target: "~/blog"
 
+      # 账号额度/余额的记录：放在 ~/blog 根目录，不会被站点公开
+      # （站点只从 site.tar.gz 里解文件，仓库根目录不在 public/ 下）
+      - name: Upload apizero usage record
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          source: "apizero-usage.json"
+          target: "~/blog"
+
       # 直接把新文件放进正在跑的容器，不用重建镜像、不用重启站点
       - name: Copy into running container
         uses: appleboy/ssh-action@v1
@@ -159,9 +171,9 @@ jobs:
             echo "错误：容器内的数据文件更新失败"
             exit 1
 
-      # 抓不到上游时「额度用尽」和「Key 出问题」要分开看：
-      # 前者明天自动恢复，后者会让任务一直绿着、数据却一直不更新。
-      # 所以把本轮结果打进日志，鉴权失败则让任务变红。
+      # 抓不到上游时「额度用尽」「Key 出问题」「余额不足」要分开看：
+      # 额度用完明天自动恢复；Key 出问题要换 Key；余额不足要去充值。
+      # 后两种会让任务一直绿着、数据却一直不更新，所以让任务变红。
       # 放在最后一步：数据已经上线了，即使这里报错也不影响站点。
       - name: Report upstream status
         run: |
@@ -169,9 +181,17 @@ jobs:
             const fs = require('fs');
             const d = JSON.parse(fs.readFileSync('public/oil-price.json', 'utf8'));
             const r = d.lastRun || {};
+            const u = r.usage || {};
             console.log('[oil-price] 本轮核对 ' + (r.verified || 0) + ' 个省' + (r.quotaHit ? '（额度已用完）' : '') + (r.error ? '，最后错误：' + r.error : ''));
+            if (u.todayCalls !== undefined && u.todayCalls !== null) {
+              console.log('[oil-price] 今日已调用 ' + u.todayCalls + ' 次，试用剩余 ' + u.trialRemaining + ' 次');
+            }
             if (r.authFailed) {
               console.error('[oil-price] 上游鉴权失败，本次刷新判定为失败');
+              process.exit(1);
+            }
+            if (r.balanceExceeded) {
+              console.error('[oil-price] 上游余额不足，去 apizero.cn 控制台充值后再跑');
               process.exit(1);
             }
           "

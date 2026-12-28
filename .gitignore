@@ -19,5 +19,8 @@ pnpm-debug.log*
 .env
 .env.production
 
+# apizero 账号额度/余额的记录（含余额，不进仓库）
+apizero-usage.json
+
 # macOS-specific files
 .DS_Store

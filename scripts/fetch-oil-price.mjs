@@ -81,7 +81,11 @@ const VERIFY_AFTER_ADJUST = Number(
 const PRICE_API = "https://v1.apizero.cn/api/oil-price";
 const FORECAST_API =
   "https://v1.apizero.cn/api/oil-price-forecast?action=forecast";
+const USER_INFO_API = "https://v1.apizero.cn/api/user-info";
 const APIHZ_API = "https://cn.apihz.cn/api/jinrong/youjia.php";
+
+/** 账号额度/余额的落地位置：放在仓库根目录，不在 public/ 下，不会被站点公开 */
+const USAGE_FILE = resolve(ROOT, "apizero-usage.json");
 
 const TIMEOUT = 8000;
 
@@ -182,6 +186,12 @@ async function getJson(url, init = {}) {
 let lastError = null;
 /** 本轮有没有遇到鉴权类错误（有的话严格模式下要让任务变红） */
 let authFailed = false;
+/**
+ * 本轮有没有撞到「余额不足」。
+ * 和「今日额度用完」不同：额度用完明天会恢复，余额不足是账号层面没钱了，
+ * 得人去充值，不然任务会一直绿着、数据却一直不更新。
+ */
+let balanceExceeded = false;
 
 /** 把失败原因翻成人话，记到 lastError 里 */
 function noteError(scope, body) {
@@ -189,7 +199,10 @@ function noteError(scope, body) {
   if (code && AUTH_ERRORS[code]) {
     authFailed = true;
     lastError = `${scope} 鉴权失败（${code}）：${AUTH_ERRORS[code]}`;
-  } else if (body?.code === 4030) {
+  } else if (code === 4022) {
+    balanceExceeded = true;
+    lastError = `${scope} 余额不足（4022），账号要充值才能继续调用`;
+  } else if (code === 4030) {
     lastError = `${scope} 今日额度已用完`;
   } else if (code) {
     lastError = `${scope} 上游返回 code ${code}${body?.msg ? `：${body.msg}` : ""}`;
@@ -218,6 +231,38 @@ async function fetchForecast() {
     return { error: true };
   }
   return { forecast: res.body.data };
+}
+
+/**
+ * 查账号还剩多少额度、余额多少。
+ *
+ * 上游的扣费顺序是「每日免费额度 → 账户余额」，两样都没了就会返回
+ * 4022「余额不足」。光看报错分不清是「今天的免费额度用完了（明天恢复）」
+ * 还是「这个账号彻底没钱了（必须充值）」，所以专门查一次账号信息。
+ *
+ * 这个接口是只读且完全免费的：不扣余额、不扣次数包。
+ */
+async function fetchUsage() {
+  if (!APIZERO_KEY) return null;
+  const res = await getJson(USER_INFO_API, {
+    headers: { Authorization: `Bearer ${APIZERO_KEY}` },
+  });
+  if (!res.body || res.body.code !== 0) return null;
+
+  const d = res.body.data ?? {};
+  return {
+    balanceYuan: d.balance?.yuan ?? null,
+    todayCalls: d.usage?.today_calls ?? null,
+    monthCalls: d.usage?.month_calls ?? null,
+    monthSpentYuan: d.usage?.month_spent?.yuan ?? null,
+    trialRemaining: d.trial?.remaining ?? null,
+    trialUsed: d.trial?.used ?? null,
+    plansRemaining: Array.isArray(d.plans)
+      ? d.plans.map((p) => p.remaining).filter((v) => typeof v === "number")
+      : [],
+    vipDaysLeft: d.vip?.days_left ?? null,
+    fetchedAt: Date.now(),
+  };
 }
 
 /** 主数据源：apizero 的单个省份油价 */
@@ -562,6 +607,17 @@ const perTonNow =
     : null;
 const nextAdjustDate = forecast?.next_adjust_date ?? cycle.nextAdjustDate;
 
+// ── 1b. 查账号额度（只读、免费）─────────────────────────────────
+// 抓到 4022「余额不足」时，只有这一条能分清是「今天用完了」还是「彻底没钱了」
+const usage = await fetchUsage();
+if (usage) {
+  writeFileSync(USAGE_FILE, JSON.stringify(usage, null, 2), "utf8");
+  console.log(
+    `[oil-price] 账号额度：今日已用 ${usage.todayCalls ?? "?"} 次，` +
+      `试用剩余 ${usage.trialRemaining ?? "?"} 次，余额 ${usage.balanceYuan ?? "?"} 元`,
+  );
+}
+
 // ── 2. 调价固化：本地时间过了调价时刻，就用上一轮的每吨变化推算新价 ──
 let justAdjusted = false;
 const lastBoundary = cycle.boundaries[cycle.boundaries.length - 1] ?? null;
@@ -801,7 +857,19 @@ const payload = {
     verified: updatedCount,
     quotaHit,
     authFailed,
+    balanceExceeded,
     error: lastError,
+    /**
+     * 额度快照（只放次数类信息，余额留在服务器上的 apizero-usage.json，不公开）
+     */
+    usage: usage
+      ? {
+          todayCalls: usage.todayCalls,
+          trialRemaining: usage.trialRemaining,
+          trialUsed: usage.trialUsed,
+          plansRemaining: usage.plansRemaining,
+        }
+      : null,
   },
 };
 
