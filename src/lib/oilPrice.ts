@@ -63,6 +63,43 @@ export interface RawForecastPayload {
 export interface RawProvincePrice extends RawPricePayload {
   /** 这个省的数据是什么时候抓的 */
   fetchedAt?: number;
+  /** 上游官方价（含抓取时已经发生的调价） */
+  basePrices?: RawPricePayload["prices"];
+  /** 官方价里已经包含了几次调价 */
+  appliedCount?: number;
+  /** 最近一次核对官方价的时间 */
+  verifiedAt?: number;
+  /** 推算出来的价还没和官方值核对过 */
+  needsVerify?: boolean;
+  /** 当前价格的生效日期（官方价日期 / 本地推算用到的调价日，取新的） */
+  effectiveDate?: string;
+}
+
+/**
+ * 周期状态（全国口径，各省通用）
+ *
+ * 上游一次只能查一个省、登录额度 20 次/天，31 个省没法每天全抓一遍。
+ * 所以把「各省基准价」和「全国涨跌幅度」拆成两层：
+ * 基准价低频刷新，调价时按全国幅度本地推算各省新价，
+ * 幅度每天只花 1 次预测接口拿。
+ */
+export interface RawCycle {
+  /** 本轮累计变化（元/吨），全国统一 */
+  changePerTon?: number | null;
+  /** 上涨 / 下跌 / 搁浅 / 待定 */
+  direction?: string | null;
+  /** 下次调价日 YYYY-MM-DD */
+  nextAdjustDate?: string | null;
+  /** 下次调价生效时刻（时间戳） */
+  adjustAt?: number;
+  /** 最新一轮调价还没能算出新价 → 页面提示「调价后新价待更新」 */
+  pending?: boolean;
+  /** 历次调价记录 */
+  boundaries?: {
+    adjustAt: number;
+    perTon: number | null;
+    byGrade?: Record<string, number> | null;
+  }[];
 }
 
 export interface RawOilFile {
@@ -72,6 +109,8 @@ export interface RawOilFile {
   fetchedAt: number;
   /** 全国各省的当前价，按需轮转刷新，没抓到的省不在里面 */
   provinces?: Record<string, RawProvincePrice>;
+  /** 周期状态（全国口径的涨跌幅度和调价时间） */
+  cycle?: RawCycle;
   /** 旧格式：单个省的快照（现在的数据是按省存进 provinces 的） */
   price?: RawPricePayload | null;
   /** 全国口径的调价预测，各省通用 */
@@ -232,17 +271,27 @@ export function normalizeOilData(
 
   const prediction = raw.forecast?.prediction;
 
-  // 上游缓存里可能还留着调价前的价格，这时不能把它当作「当前油价」
-  const stale = isStalePrice(priceData, raw.forecast);
+  // 新模型里，「最新一轮调价是否已经算出新价」由周期状态决定：
+  // 上游的价格接口在调价后还会缓存几小时旧价，靠各省自己判断会误报。
+  // 旧格式（没有 cycle 字段）才走各省自己那份调价信息判断。
+  const stale = raw.cycle
+    ? Boolean(raw.cycle.pending)
+    : isStalePrice(priceData, raw.forecast);
 
-  // 两个来源，优先用官方口径：
-  // 1) 价格接口里的 estimated_change_per_ton —— 本轮计价周期「截至当前」的累计变化
-  //    （配套字段 working_day / change_rate，和发改委调价周期一个口径）
-  // 2) 预测接口的 estimated_change_per_ton —— 按国际原油实时走势对整轮的预测
-  const officialPerTon =
-    typeof priceData.estimated_change_per_ton === "number"
-      ? priceData.estimated_change_per_ton
+  // 两个来源，优先用更及时的那个：
+  // 1) 周期状态里的 changePerTon —— 每天刷新一次，全国口径，最及时
+  // 2) 价格接口里的 estimated_change_per_ton —— 各省各存一份，但只在核对那天才更新
+  // 3) 预测接口的 estimated_change_per_ton —— 兜底
+  const cyclePerTon =
+    typeof raw.cycle?.changePerTon === "number"
+      ? raw.cycle.changePerTon
       : null;
+  const officialPerTon =
+    cyclePerTon !== null
+      ? cyclePerTon
+      : typeof priceData.estimated_change_per_ton === "number"
+        ? priceData.estimated_change_per_ton
+        : null;
   const predictedPerTon =
     typeof prediction?.estimated_change_per_ton === "number"
       ? prediction.estimated_change_per_ton
@@ -273,10 +322,12 @@ export function normalizeOilData(
     const price = item ? Number(item.price) : NaN;
     const hasPrice = !Number.isNaN(price);
     // 价格还停在调价前时，用它推算「调价后价格」没有意义
+    // 每升变化先四舍五入到分：发改委公布的调整幅度就是按分公布的，
+    // 抓取脚本本地推算新价时用的也是这个口径，两边要对得上
     const change =
       stale || changePerTon === null || !hasPrice
         ? null
-        : changePerTon / LITERS_PER_TON[grade];
+        : round2(changePerTon / LITERS_PER_TON[grade]);
 
     return {
       grade,
@@ -287,6 +338,7 @@ export function normalizeOilData(
   });
 
   const nextAdjustDate =
+    raw.cycle?.nextAdjustDate ||
     raw.forecast?.next_adjust_date ||
     priceData.next_adjust_date ||
     parseAdjustDate(priceData.next_adjustment);
@@ -300,8 +352,9 @@ export function normalizeOilData(
 
   return {
     province: priceData.province || province || raw.province,
-    // 上游缓存快照里这个字段可能是 null，兜底用抓取时间，至少能显示「哪天抓的」
+    // 生效日期：官方价日期，和本地推算用到的最近一次调价日，取新的那个
     updateDate:
+      priceData.effectiveDate ||
       priceData.update_date ||
       formatIsoDate(new Date(raw.fetchedAt ?? Date.now())),
     // 兜底解析出来的日期如果已经过去，说明那条文案是旧的，就别显示了

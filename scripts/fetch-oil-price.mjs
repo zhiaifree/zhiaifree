@@ -2,30 +2,37 @@
 /**
  * 抓取今日油价（92# / 95# / 98#）→ public/oil-price.json
  *
- * - 构建前自动执行（见 package.json 的 build 脚本），也可手动 `pnpm oil` 刷新
- * - 上游接口不可用时保留原有文件，退出码 0，不影响构建
+ * ── 为什么不能每天把 31 个省都抓一遍 ──
+ * 上游一次只能查一个省（传数组 / 逗号 / 「全国」都试过，不支持），
+ * 登录额度是 20 次/天/接口。31 个省全抓一遍光价格接口就要 31 次，超额。
  *
- * 数据结构：
- *   {
- *     "province": "江苏",        // 默认省，访客不在国内 / 查不到归属地时显示它
- *     "fetchedAt": 1730000000000,
- *     "provinces": {              // 全国各省的当前价，按需轮转刷新
- *       "江苏": { "update_date": "...", "prices": [...], "fetchedAt": ... },
- *       "广东": { ... }
- *     },
- *     "forecast": { ... }         // 全国口径的调价预测（各省通用）
- *   }
+ * ── 数据分成两层 ──
+ * 基础层：各省的官方零售限价。两次调价之间它是不变的，只有真调价时才变。
+ *         所以只在「刚调完价的那几天」和「平时低频轮转」时刷新，
+ *         平时每天只用掉 1~2 次价格接口额度。
+ * 周期层：全国统一的涨跌幅度（元/吨）和下次调价时间。每省一样，
+ *         每天 1 次预测接口就够（预测接口和价格接口给的是同一个数）。
+ *
+ * ── 调价发生时 ──
+ * 本地时间过了调价时刻，就用「上一轮记下的每吨变化」按各标号的吨升换算
+ * 算出各省新价，立刻生效，不用等 31 个省逐个抓完（上游的价格接口在
+ * 调价后还会缓存几小时的旧价，等它切换要等好几个小时）。
+ *
+ * ── 推算可能差 0.01 元/升 ──
+ * 上游给的「每吨变化」是按国际原油测算的，可能和发改委最终公布的幅度差几元，
+ * 折到每升就是 0.01 的偏差。所以每天核对几个省：官方值和本地算的不一致就纠正
+ * （连续两个省偏差一样 = 全国性偏差，改所有省；只有这一个省偏 = 个别省特殊，
+ * 只改它自己）。几天内自动收敛。
  *
  * 环境变量（可写进 .env，CI 里用 Secrets）：
  *   OIL_PRICE_PROVINCE  默认省份 / 直辖市。默认读 src/lib/constants.ts 的 OIL_PRICE.province
  *   APIZERO_KEY          apizero 的 API Key（匿名额度只有 2 次/天，登录后 20 次/天，建议配置）
  *   APIHZ_ID / APIHZ_KEY 接口盒的公共 ID 与 KEY（apizero 挂了时的备用价格源）
- *   OIL_PRICE_MIN_REFRESH_MINUTES  最短刷新间隔（分钟）。上游匿名额度是「每个接口每天 2 次」，
- *                                   默认 360 分钟（6 小时）留出安全余量；
- *                                   定时刷新一天两次，12 小时 > 360 分钟，不受影响
- *   OIL_PRICE_FORCE=1              忽略上面的间隔，强制抓一次
- *   OIL_PRICE_STRICT=1             抓不到上游时以退出码 1 失败（定时刷新任务用，
- *                                   避免「任务全绿但数据一直是旧的」）
+ *   OIL_PRICE_MIN_REFRESH_MINUTES  最短刷新间隔（分钟）。默认 360 分钟（6 小时）
+ *   OIL_PRICE_VERIFY_PER_DAY       平时每天核对几个省（默认 2）
+ *   OIL_PRICE_VERIFY_AFTER_ADJUST  刚调完价后每天核对几个省（默认 8）
+ *   OIL_PRICE_FORCE=1               忽略上面的间隔，强制抓一次
+ *   OIL_PRICE_STRICT=1              抓不到上游时以退出码 1 失败（定时刷新任务用）
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -63,6 +70,13 @@ const MIN_REFRESH_MINUTES = Number(
 );
 const FORCE = process.env.OIL_PRICE_FORCE === "1";
 const STRICT = process.env.OIL_PRICE_STRICT === "1";
+/** 平时每天核对几个省 */
+const VERIFY_PER_DAY = Number(process.env.OIL_PRICE_VERIFY_PER_DAY || 2);
+/** 刚调完价后每天核对几个省（那几天官方数据刚翻新，要多核几遍）
+ *  一天两次定时任务 = 12 次，加上手动触发也还在 20 次/天的额度内 */
+const VERIFY_AFTER_ADJUST = Number(
+  process.env.OIL_PRICE_VERIFY_AFTER_ADJUST || 6,
+);
 
 const PRICE_API = "https://v1.apizero.cn/api/oil-price";
 const FORECAST_API =
@@ -70,6 +84,49 @@ const FORECAST_API =
 const APIHZ_API = "https://cn.apihz.cn/api/jinrong/youjia.php";
 
 const TIMEOUT = 8000;
+
+/**
+ * 上游覆盖的 31 个大陆省级行政区，按「来的访客多 → 少」排。
+ * 轮转核对时先挑访客多的，省得高频省份的数据老旧。
+ */
+const PROVINCES = [
+  "广东", "浙江", "山东", "江苏", "四川", "河南", "河北", "湖南", "湖北",
+  "福建", "安徽", "北京", "上海", "天津", "陕西", "辽宁", "江西", "重庆",
+  "广西", "云南", "山西", "黑龙江", "吉林", "贵州", "内蒙古", "新疆",
+  "甘肃", "海南", "宁夏", "西藏", "青海",
+];
+
+/**
+ * 各标号每吨约合多少升（发改委口径：92# 密度 0.7344、95# 0.7410、98# 0.7435）
+ * 调价幅度从「元/吨」折到「元/升」就是除以这个数。
+ */
+const LITERS_PER_TON = {
+  gasoline_92: 1361.7,
+  gasoline_95: 1349.5,
+  gasoline_98: 1344.9,
+};
+
+/** 每吨变化不足这个数就不调价（发改委规则：幅度小于 50 元/吨时本轮不调） */
+const ADJUST_MIN_PER_TON = 50;
+
+/**
+ * 一个调价周期大约 10 个工作日（日历约 14 天）。
+ * 超过这个间隔还没固化，说明中间漏掉了至少一轮，不能再按「上一轮的变化」推算，
+ * 只能靠轮转核对把各省的官方价慢慢拉回来。
+ */
+const CYCLE_GUARD_MS = 14 * 86400000;
+
+/**
+ * 调价发生后的「等上游缓存刷新」窗口。
+ * 调价通常在 24 时生效，上游价格接口的缓存切换有延迟，
+ * 这段时间内需要缩短刷新间隔，才能尽快拿到调价后的新价格。
+ */
+const ADJUST_WAIT_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/** 处于等上游刷新的窗口内时，用更短的刷新间隔 */
+const ADJUST_WAIT_REFRESH_MINUTES = Number(
+  process.env.OIL_PRICE_ADJUST_WAIT_MINUTES || 60,
+);
 
 /**
  * 鉴权 / 开通相关的业务错误码，附上人话提示。
@@ -91,33 +148,6 @@ function warnAuthError(body) {
   console.warn(`[oil-price] 上游返回 ${code}：${AUTH_ERRORS[code]}`);
   return true;
 }
-
-/**
- * 上游覆盖的 31 个大陆省级行政区，按「来的访客多 → 少」排。
- *
- * 上游一次只能查一个省，而额度按天计（匿名 2 次/天、登录 20 次/天），
- * 所以只能轮着抓：先抓默认省（它是访客查不到归属地时的兜底），
- * 再按「最久没更新」依次补齐，额度用完就停，下一轮接着补。
- * 排在前面的是人口大省，先覆盖它们，命中率最高。
- */
-const PROVINCES = [
-  "广东", "浙江", "山东", "江苏", "四川", "河南", "河北", "湖南", "湖北",
-  "福建", "安徽", "北京", "上海", "天津", "陕西", "辽宁", "江西", "重庆",
-  "广西", "云南", "山西", "黑龙江", "吉林", "贵州", "内蒙古", "新疆",
-  "甘肃", "海南", "宁夏", "西藏", "青海",
-];
-
-/**
- * 调价发生后的「等上游缓存刷新」窗口。
- * 调价通常在 24 时生效，上游价格接口的缓存切换有延迟，
- * 这段时间内需要缩短刷新间隔，才能尽快拿到调价后的新价格。
- */
-const ADJUST_WAIT_WINDOW_MS = 48 * 60 * 60 * 1000;
-
-/** 处于等上游刷新的窗口内时，用更短的刷新间隔 */
-const ADJUST_WAIT_REFRESH_MINUTES = Number(
-  process.env.OIL_PRICE_ADJUST_WAIT_MINUTES || 60,
-);
 
 /**
  * 取上游 JSON。
@@ -222,6 +252,8 @@ function readExisting() {
   }
 }
 
+const round2 = (value) => Math.round(value * 100) / 100;
+
 /**
  * 从「下次油价11月26日24时调整」这类文案里解析出调价时刻（当天 24 时，即次日 0 点）。
  *
@@ -249,6 +281,22 @@ function parseAdjustmentMoment(text) {
     return build(year + 1);
   }
   return moment;
+}
+
+/** 调价日当天 24 时（= 次日 0 点）的时间戳 */
+function adjustMomentOf(dateText) {
+  const matched = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText ?? "");
+  if (!matched) return 0;
+  const moment = new Date(
+    Number(matched[1]),
+    Number(matched[2]) - 1,
+    Number(matched[3]) + 1,
+    0,
+    0,
+    0,
+    0,
+  );
+  return moment.getTime();
 }
 
 /** 上游快照里有没有可用的调价信息（文案或日期，任一有即可） */
@@ -299,15 +347,17 @@ function isStaleSnapshot(
   const nextFromForecast = forecast?.next_adjust_date;
   if (moment && nextFromForecast) {
     const forecastMoment = new Date(`${nextFromForecast}T00:00:00`);
-    if (!Number.isNaN(forecastMoment.getTime()) && forecastMoment.getTime() > moment.getTime()) {
+    if (
+      !Number.isNaN(forecastMoment.getTime()) &&
+      forecastMoment.getTime() > moment.getTime()
+    ) {
       return true;
     }
   }
 
-  // 过渡快照：上游没给出任何调价信息，无法确认它是最新的。
-  // 本地那份带着调价信息，就不要用过渡快照把它盖掉。
+  // 过渡快照：上游没给出任何调价信息，无法确认它是最新的
   // （接口盒本来就不返回调价信息，这条判据对它不适用）
-  if (checkTransitional && isTransitionalSnapshot(price) && hasAdjustHint(existing)) {
+  if (checkTransitional && isTransitionalSnapshot(price)) {
     return true;
   }
 
@@ -337,16 +387,92 @@ function isAdjustWindowOpen(price, now = new Date()) {
   return isTransitionalSnapshot(price);
 }
 
+/**
+ * 每吨变化 → 各标号每升变化。
+ * 先取绝对值四舍五入到分再取符号，和发改委公布调整幅度表的算法一致。
+ * 幅度不足 50 元/吨时本轮不调价，返回 null。
+ */
+function perLiterDeltas(perTon) {
+  if (typeof perTon !== "number") return null;
+  if (Math.abs(perTon) < ADJUST_MIN_PER_TON) return null;
+
+  const deltas = {};
+  for (const [type, liters] of Object.entries(LITERS_PER_TON)) {
+    const value = round2(Math.abs(perTon) / liters);
+    deltas[type] = perTon > 0 ? value : -value;
+  }
+  return deltas;
+}
+
+/**
+ * 算出某个省当前应该显示的价格。
+ *
+ * 基础价是上游官方价（含它抓取时已经发生的调价），
+ * 之后每发生一次调价，就把那次调价的每升变化加上去。
+ */
+function effectivePrices(item, cycle) {
+  const applied = Number.isInteger(item?.appliedCount)
+    ? item.appliedCount
+    : 0;
+  const pending = cycle.boundaries.slice(applied);
+  if (!pending.length) return item?.basePrices ?? item?.prices ?? [];
+
+  const extra = new Map();
+  for (const boundary of pending) {
+    for (const [type, delta] of Object.entries(boundary.byGrade ?? {})) {
+      extra.set(type, (extra.get(type) ?? 0) + delta);
+    }
+  }
+
+  return (item.basePrices ?? item.prices ?? []).map((p) => {
+    const add = extra.get(p.type);
+    return add ? { ...p, price: round2(p.price + add) } : { ...p };
+  });
+}
+
 const existing = readExisting();
+
+// ── 省份表：每个省的官方价 + 已经包含了几次调价 ──────────────────
+const table = { ...(existing?.provinces ?? {}) };
+// 兼容旧格式：早期文件把省份快照放在顶层 price 上
+if (!Object.keys(table).length && existing?.price) {
+  table[existing.price.province || PROVINCE] = existing.price;
+}
+// 早期写入的省份条目没有 fetchedAt（那时还没按省抓）→ 用文件里的写入时间补齐
+for (const [name, item] of Object.entries(table)) {
+  if (!item.fetchedAt) {
+    table[name] = { ...item, fetchedAt: existing?.fetchedAt ?? 0 };
+  }
+  // 补齐基础价：新模型里基础价单独存一份
+  if (!item.basePrices) {
+    table[name] = {
+      ...item,
+      basePrices: item.prices ?? [],
+      appliedCount: Number.isInteger(item.appliedCount) ? item.appliedCount : 0,
+    };
+  }
+}
+
+// ── 周期状态：全国口径的涨跌幅度、调价时刻、历次调价记录 ────────
+const cycle = {
+  changePerTon: existing?.cycle?.changePerTon ?? null,
+  direction: existing?.cycle?.direction ?? null,
+  nextAdjustDate: existing?.cycle?.nextAdjustDate ?? null,
+  adjustAt: existing?.cycle?.adjustAt ?? 0,
+  boundaries: Array.isArray(existing?.cycle?.boundaries)
+    ? existing.cycle.boundaries
+    : [],
+  /** 最新一轮调价还没能推算出新价（幅度没公布）→ 页面要提示「新价待更新」 */
+  pending: existing?.cycle?.pending ?? false,
+};
 
 // 上游匿名额度是「每个接口每天 2 次」，抓太勤会直接 429，所以先看看手上的数据够不够新
 const ageMinutes = existing?.fetchedAt
   ? (Date.now() - existing.fetchedAt) / 60000
   : Infinity;
 
-// 调价刚发生、上游缓存还没切过来时，用更短的间隔重试，
-// 否则「当前油价」会整轮停留在调价前的价格上
-const currentSnapshot = existing?.provinces?.[PROVINCE] ?? existing?.price;
+// 调价刚发生、上游缓存还没切过来时，用更短的间隔重试
+const currentSnapshot = table[PROVINCE] ?? existing?.price;
 const waitingForNewPrice = isAdjustWindowOpen(currentSnapshot);
 const refreshMinutes = waitingForNewPrice
   ? Math.min(MIN_REFRESH_MINUTES, ADJUST_WAIT_REFRESH_MINUTES)
@@ -367,30 +493,100 @@ if (forecastRes.quotaExceeded) {
   console.warn("[oil-price] 预测接口今日额度已用完，沿用已有的预测数据");
 }
 
-// ── 2. 逐省抓当前价，按需轮转 ────────────────────────────────────
-const table = { ...(existing?.provinces ?? {}) };
-// 兼容旧格式：早期文件把省份快照放在顶层 price 上
-if (!Object.keys(table).length && existing?.price) {
-  table[existing.price.province || PROVINCE] = existing.price;
-}
-// 早期写入的省份条目没有 fetchedAt（那时还没按省抓）→ 用文件写入时间补齐，
-// 否则轮转排序会把它当成「从没抓过」，白占一次额度
-for (const [name, item] of Object.entries(table)) {
-  if (!item.fetchedAt) {
-    table[name] = { ...item, fetchedAt: existing?.fetchedAt ?? 0 };
+const prediction = forecast?.prediction ?? null;
+const perTonNow =
+  typeof prediction?.estimated_change_per_ton === "number"
+    ? prediction.estimated_change_per_ton
+    : null;
+const nextAdjustDate = forecast?.next_adjust_date ?? cycle.nextAdjustDate;
+
+// ── 2. 调价固化：本地时间过了调价时刻，就用上一轮的每吨变化推算新价 ──
+let justAdjusted = false;
+const lastBoundary = cycle.boundaries[cycle.boundaries.length - 1] ?? null;
+const boundaryPassed =
+  cycle.adjustAt &&
+  (!lastBoundary || lastBoundary.adjustAt !== cycle.adjustAt) &&
+  Date.now() > cycle.adjustAt;
+
+if (boundaryPassed) {
+  // 中间漏了超过一个周期，就不能拿「上一轮的变化」去推算了（那已经是上一上轮的值）
+  if (Date.now() - cycle.adjustAt > CYCLE_GUARD_MS) {
+    console.warn(
+      "[oil-price] 距离上一轮调价已经超过一个周期，中间漏掉了调价，" +
+        "这次不推算新价，靠轮转核对把各省官方价拉回来",
+    );
+    cycle.boundaries = [];
+    for (const item of Object.values(table)) item.needsVerify = true;
+    cycle.pending = true;
+  } else {
+    const perTon = cycle.changePerTon;
+    const byGrade = perLiterDeltas(perTon);
+    cycle.boundaries.push({ adjustAt: cycle.adjustAt, perTon, byGrade });
+
+    if (byGrade) {
+      console.log(
+        `[oil-price] 调价时刻已过，按 ${perTon} 元/吨 本地推算各省新价：` +
+          Object.entries(byGrade)
+            .map(([type, d]) => `${type} ${d > 0 ? "+" : ""}${d}`)
+            .join("  "),
+      );
+      cycle.pending = false;
+    } else if (typeof perTon === "number") {
+      // 幅度太小 → 发改委规则是本轮不调价，价格保持不变
+      console.log(
+        `[oil-price] 调价时刻已过，但幅度 ${perTon} 元/吨 不足 ${ADJUST_MIN_PER_TON}，按「不调价」处理`,
+      );
+      cycle.pending = false;
+    } else {
+      console.warn(
+        "[oil-price] 调价时刻已过，但手上没有这一轮的变化幅度，无法推算新价",
+      );
+      cycle.pending = true;
+    }
+    justAdjusted = true;
+    // 推算出来的价要和官方值核对一遍
+    for (const item of Object.values(table)) item.needsVerify = true;
   }
 }
 
-/** 默认省优先（它是访客查不到归属地时的兜底），其余按「最久没更新」排 */
-const plan = [
-  PROVINCE,
-  ...PROVINCES.filter((p) => p !== PROVINCE).sort(
-    (a, b) => (table[a]?.fetchedAt ?? 0) - (table[b]?.fetchedAt ?? 0),
-  ),
-];
+// ── 3. 更新周期信息（全国口径，各省通用）─────────────────────────
+// 注意顺序：上面的推算用的是「上一轮」的每吨变化，这里才写入新一轮的
+cycle.changePerTon = perTonNow ?? cycle.changePerTon;
+cycle.direction = prediction?.direction ?? cycle.direction;
+cycle.nextAdjustDate = nextAdjustDate;
+if (nextAdjustDate) cycle.adjustAt = adjustMomentOf(nextAdjustDate);
+
+// ── 4. 轮转核对：抽几个省，把官方价和本地算的比对 ────────────────
+/**
+ * 挑要核对的省：
+ * 刚调完价时优先核对「推算出来的」（needsVerify），否则按「最久没核对过」排。
+ */
+function pickProvinces(count) {
+  const entries = Object.entries(table);
+  const pending = entries.filter(([, item]) => item.needsVerify);
+  const rest = entries
+    .filter(([, item]) => !item.needsVerify)
+    .sort(
+      (a, b) => (a[1].verifiedAt ?? 0) - (b[1].verifiedAt ?? 0),
+    );
+  return [...pending, ...rest].slice(0, count).map(([name]) => name);
+}
+
+const daysSinceAdjust = cycle.adjustAt
+  ? (Date.now() - cycle.adjustAt) / 86400000
+  : Infinity;
+// 刚调完价的那一周多核对几个省（官方数据刚翻新，要多核几遍）；
+// 注意是「调价之后」，还没到调价日（天数是负的）不算
+const verifyCount =
+  justAdjusted || (daysSinceAdjust >= 0 && daysSinceAdjust < 7)
+    ? VERIFY_AFTER_ADJUST
+    : VERIFY_PER_DAY;
+const plan = pickProvinces(verifyCount);
 
 let quotaHit = false;
 let updatedCount = 0;
+/** 本轮观察到的偏差：省名 → { 标号: 偏差 }，用来判断是「全国性偏差」还是「个别省特殊」 */
+const observedErrors = [];
 
 for (const province of plan) {
   if (quotaHit) break;
@@ -414,7 +610,7 @@ for (const province of plan) {
   }
 
   const prev = table[province];
-  // 过渡快照的判据只对 apizero 成立：接口盒本来就不返回调价信息
+  // 上游还没切换到调价后的新价时，这一份是旧快照，不能拿来覆盖
   const stale = isStaleSnapshot(
     data,
     forecast,
@@ -424,20 +620,106 @@ for (const province of plan) {
   );
 
   if (stale) {
-    console.warn(
-      `[oil-price] ${province} 上游返回的仍是调价前的旧快照，保留本地数据`,
-    );
+    console.warn(`[oil-price] ${province} 上游返回的仍是调价前的旧快照，保留本地数据`);
     continue;
   }
 
-  table[province] = { ...data, fetchedAt: Date.now() };
+  // 刷新前的本地推算价，用来和官方价比对
+  const before = effectivePrices(prev, cycle);
+  const beforeMap = new Map(before.map((p) => [p.type, p.price]));
+  const officialMap = new Map((data.prices ?? []).map((p) => [p.type, p.price]));
+
+  // 偏差：官方价 - 本地推算价
+  const error = {};
+  for (const type of Object.keys(LITERS_PER_TON)) {
+    const off = officialMap.get(type);
+    const mine = beforeMap.get(type);
+    if (typeof off === "number" && typeof mine === "number") {
+      const diff = round2(off - mine);
+      if (diff !== 0) error[type] = diff;
+    }
+  }
+
+  const hasError = Object.keys(error).length > 0;
+  if (hasError) {
+    // 和本轮其它省的偏差完全一样 → 全国性偏差（是推算用的幅度本身错了）
+    const sameShape = observedErrors.find((other) =>
+      Object.keys(other).every((k) => error[k] === other[k]) &&
+      Object.keys(error).every((k) => other[k] === error[k]),
+    );
+    if (sameShape) {
+      // 把偏差并进最近一次调价的每升变化里，所有省重算就都对了
+      const boundary = cycle.boundaries[cycle.boundaries.length - 1];
+      if (boundary?.byGrade) {
+        for (const [type, diff] of Object.entries(error)) {
+          boundary.byGrade[type] = round2(boundary.byGrade[type] + diff);
+        }
+        console.warn(
+          `[oil-price] 官方价和本地推算差 ${JSON.stringify(error)}，` +
+            "判定为全国性偏差，已修正调价幅度",
+        );
+      }
+    } else {
+      console.warn(
+        `[oil-price] ${province} 官方价和本地推算差 ${JSON.stringify(error)}，` +
+          "判定为个别省特殊，按官方价覆盖该省",
+      );
+    }
+    observedErrors.push(error);
+  }
+
+  // 官方价 → 新的基础价（它已经包含了上游切换后的最新一轮调价）
+  table[province] = {
+    ...prev,
+    province,
+    update_date: data.update_date,
+    prices: data.prices ?? [],
+    basePrices: data.prices ?? [],
+    appliedCount: cycle.boundaries.length,
+    next_adjustment: data.next_adjustment ?? "",
+    next_adjust_date: data.next_adjust_date ?? null,
+    estimated_change_per_ton: data.estimated_change_per_ton ?? null,
+    change_rate: data.change_rate ?? null,
+    change_rate_as_of: data.change_rate_as_of ?? null,
+    working_day: data.working_day ?? null,
+    fetchedAt: Date.now(),
+    verifiedAt: Date.now(),
+    needsVerify: false,
+  };
   updatedCount += 1;
 }
 
 if (quotaHit) {
   console.warn(
-    "[oil-price] 价格接口今日额度已用完，本轮到此为止，剩下的省份下次轮换时再抓",
+    "[oil-price] 价格接口今日额度已用完，本轮到此为止，剩下的省份下次轮换时再核对",
   );
+}
+
+// ── 5. 算出各省当前应该显示的价格，写文件 ────────────────────────
+/** 按本地时区格式化成 YYYY-MM-DD（adjustAt 是本地时间的零点，不能用 UTC） */
+function formatLocalDate(ts) {
+  const d = new Date(ts);
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+for (const [name, item] of Object.entries(table)) {
+  item.prices = effectivePrices(item, cycle);
+  // 显示用的生效日期：官方价日期，和「本地推算用到的最近一次调价日」取新的那个
+  const lastBoundary = cycle.boundaries[cycle.boundaries.length - 1];
+  const boundaryDate = lastBoundary
+    ? formatLocalDate(lastBoundary.adjustAt)
+    : "";
+  item.effectiveDate =
+    boundaryDate && boundaryDate > (item.update_date ?? "")
+      ? boundaryDate
+      : (item.update_date ?? "");
+}
+
+// 只保留最近几次调价记录，再多也没用了（省的数据早就追上来了）
+if (cycle.boundaries.length > 6) {
+  cycle.boundaries = cycle.boundaries.slice(-6);
 }
 
 if (!updatedCount && !Object.keys(table).length) {
@@ -452,6 +734,7 @@ if (!updatedCount && !Object.keys(table).length) {
 const payload = {
   province: PROVINCE,
   fetchedAt: Date.now(),
+  cycle,
   provinces: table,
   forecast,
 };
@@ -467,13 +750,11 @@ const trend = forecast?.prediction
   ? `${forecast.prediction.direction} ${forecast.prediction.estimated_change_per_ton} 元/吨`
   : "预测暂缺";
 console.log(
-  `[oil-price] 本轮更新 ${updatedCount} 个省，共 ${Object.keys(table).length}/31 个省有数据`,
+  `[oil-price] 本轮核对 ${updatedCount} 个省，共 ${Object.keys(table).length}/31 个省有数据`,
 );
 console.log(`[oil-price] ${PROVINCE} ${summary || "-"}  |  ${trend}`);
 console.log(
-  `[oil-price] 数据日期 ${current?.update_date || "-"}，写入时间 ${new Date(
-    payload.fetchedAt,
-  ).toLocaleString("zh-CN")}`,
+  `[oil-price] 下次调价 ${cycle.nextAdjustDate || "-"}，已记录 ${cycle.boundaries.length} 次调价`,
 );
 
 if (!APIZERO_KEY) {
