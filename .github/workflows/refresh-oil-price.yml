@@ -15,6 +15,12 @@ on:
   # 真需要立刻刷新时，用下面的 workflow_dispatch 手动勾 force。
   schedule:
     - cron: "7 4,16 * * *"
+  # 临时触发器：验证「复制到容器」这一步的校验逻辑改对了没有，
+  # 验证完立刻删掉。留着它的话，每次改脚本都会白烧一次上游额度。
+  push:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/refresh-oil-price.yml"
   workflow_dispatch:
     inputs:
       force:
@@ -117,14 +123,21 @@ jobs:
               exit 1
             fi
             echo "[oil-price] 使用 $SRC（fetchedAt=$WANT）"
+
+            # 校验要比对整个文件的 md5，不能拿 grep 出来的 fetchedAt 逐字比较：
+            # 数据文件里 31 个省各带一个 fetchedAt，grep 出来是 32 行，
+            # 跟单个数字做字符串比较永远不相等，会把「复制成功」误判成失败。
+            LOCAL_MD5=$(md5sum "$SRC" | cut -d" " -f1)
             for i in 1 2 3; do
               if docker compose cp "$SRC" web:/usr/share/nginx/html/oil-price.json; then
-                GOT=$(docker compose exec -T web sh -c "grep -o '\"fetchedAt\": *[0-9]*' /usr/share/nginx/html/oil-price.json" < /dev/null | grep -o '[0-9]*')
-                if [ "$WANT" = "$GOT" ]; then
-                  echo "[oil-price] 容器内的数据文件已更新（fetchedAt=$GOT）"
+                DOCKER_MD5=$(docker compose exec -T web md5sum /usr/share/nginx/html/oil-price.json < /dev/null | cut -d" " -f1)
+                # 顶层那个 fetchedAt 是文件里第一个出现的，取第一个即可
+                GOT=$(docker compose exec -T web sh -c "grep -o '\"fetchedAt\": *[0-9]*' /usr/share/nginx/html/oil-price.json | head -1" < /dev/null | grep -o '[0-9]*')
+                if [ "$LOCAL_MD5" = "$DOCKER_MD5" ]; then
+                  echo "[oil-price] 容器内的数据文件已更新（fetchedAt=$GOT, md5=$LOCAL_MD5）"
                   exit 0
                 fi
-                echo "[oil-price] 容器内 fetchedAt=$GOT 与期望 $WANT 不一致，重试"
+                echo "[oil-price] 容器内 md5=$DOCKER_MD5 与期望 $LOCAL_MD5 不一致，重试"
               else
                 echo "[oil-price] 复制失败（第 $i 次），重试"
               fi
