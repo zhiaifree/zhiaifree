@@ -15,12 +15,6 @@ on:
   # 真需要立刻刷新时，用下面的 workflow_dispatch 手动勾 force。
   schedule:
     - cron: "7 4,16 * * *"
-  # 临时触发器：验证「复制到容器」这一步的校验逻辑改对了没有，
-  # 验证完立刻删掉。留着它的话，每次改脚本都会白烧一次上游额度。
-  push:
-    branches: [ "main" ]
-    paths:
-      - ".github/workflows/refresh-oil-price.yml"
   workflow_dispatch:
     inputs:
       force:
