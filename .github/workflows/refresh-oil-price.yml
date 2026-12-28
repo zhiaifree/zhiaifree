@@ -23,12 +23,6 @@ on:
   # 真需要立刻刷新时，用下面的 workflow_dispatch 手动勾 force。
   schedule:
     - cron: "7 4,16 * * *"
-  # 临时触发器：验证新脚本（基础价 + 周期两层）跑通了没有，验证完立刻删掉。
-  # 留着它的话，每次改脚本都会白烧一次上游额度。
-  push:
-    branches: [ "main" ]
-    paths:
-      - ".github/workflows/refresh-oil-price.yml"
   workflow_dispatch:
     inputs:
       force:
@@ -74,8 +68,7 @@ jobs:
           APIZERO_KEY: ${{ secrets.APIZERO_KEY }}
           OIL_PRICE_STRICT: "1"
           # 手动触发时勾选 force：忽略最短刷新间隔，立刻抓一次
-          # 临时验证用：push 触发时也强制抓一次，验证完连同 push 触发器一起删掉
-          OIL_PRICE_FORCE: ${{ (inputs.force || github.event_name == 'push') && '1' || '0' }}
+          OIL_PRICE_FORCE: ${{ inputs.force && '1' || '0' }}
           # 调价生效后的一段时间内，上游缓存还没切到新价格，需要更频繁地重试。
           # 平时用 600 分钟节流（两次定时任务间隔 12 小时，不会误跳过），
           # 调价窗口期内收紧到 60 分钟。
