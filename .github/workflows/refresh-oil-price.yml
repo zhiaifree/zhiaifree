@@ -3,6 +3,14 @@ name: Refresh oil price
 # 单独一个工作流：定时刷新首页「今日油价」卡片的数据文件，
 # 只更新 public/oil-price.json 并塞进正在跑的容器，
 # 不重建镜像、不重启站点、没有停机。
+#
+# ── 额度预算 ──
+# 上游一次只能查一个省，登录后的额度是「每个接口每天 20 次」。
+# 所以数据分成两层（见 scripts/fetch-oil-price.mjs）：
+#   周期层：全国口径的涨跌幅度和调价时间，每天 1 次预测接口；
+#   基础层：各省官方限价，平时每天只轮转核对 2 个省，
+#           刚调完价的那一周多核对一些（每天 6 个）。
+# 一天两次定时任务 = 最多 2×(1+6) = 14 次，加手动触发仍在 20 次内。
 on:
   # 一天只跑 2 次，间隔 12 小时。
   #
@@ -73,6 +81,10 @@ jobs:
           # 调价窗口期内收紧到 60 分钟。
           OIL_PRICE_MIN_REFRESH_MINUTES: ${{ vars.OIL_PRICE_MIN_REFRESH_MINUTES || '600' }}
           OIL_PRICE_ADJUST_WAIT_MINUTES: ${{ vars.OIL_PRICE_ADJUST_WAIT_MINUTES || '60' }}
+          # 平时每天核对几个省、刚调完价后每天核对几个省
+          # （一轮 6 个 × 一天 2 次 = 12 次，加预测接口共 14 次，仍在 20 次/天内）
+          OIL_PRICE_VERIFY_PER_DAY: ${{ vars.OIL_PRICE_VERIFY_PER_DAY || '2' }}
+          OIL_PRICE_VERIFY_AFTER_ADJUST: ${{ vars.OIL_PRICE_VERIFY_AFTER_ADJUST || '6' }}
         run: node scripts/fetch-oil-price.mjs
 
       # 注意：scp-action 默认保留源目录层级，不加 strip_components 的话
