@@ -1,736 +1,20 @@
 {
   "province": "江苏",
-  "fetchedAt": 1798468192324,
+  "fetchedAt": 1798554233241,
+  "source": "qiyoujiage.cn",
   "cycle": {
-    "changePerTon": 90,
+    "changePerTon": 80,
     "direction": "上涨",
     "nextAdjustDate": "2027-01-08",
     "adjustAt": 1799424000000,
-    "boundaries": [],
+    "lastAdjustDate": "2026-12-25",
+    "lastAdjustAt": 1798214400000,
     "pending": false
   },
   "provinces": {
-    "江苏": {
-      "province": "江苏",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.77,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.33,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.42,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.86,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462627776,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.77,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.33,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.42,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.86,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "广东": {
-      "province": "广东",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.82,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.47,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.47,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.46,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462628436,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.82,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.47,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.47,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.46,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "浙江": {
-      "province": "浙江",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.77,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.44,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462628763,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.77,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.44,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "山东": {
-      "province": "山东",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.32,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.32,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.13,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462629725,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.32,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.32,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.13,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "四川": {
-      "province": "四川",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.89,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.43,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.63,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.5,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462630058,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.89,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.43,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.63,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.5,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "河南": {
-      "province": "河南",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.33,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.58,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.44,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.89,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462631125,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.33,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.58,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.44,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.89,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "河北": {
-      "province": "河北",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.05,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.46,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462632186,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.05,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.46,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "湖南": {
-      "province": "湖南",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.75,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.52,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462632516,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.75,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.52,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "湖北": {
-      "province": "湖北",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.81,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.36,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.16,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.45,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462632844,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.81,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.36,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.16,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.45,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "福建": {
-      "province": "福建",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.29,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.45,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462633171,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.29,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.45,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
     "安徽": {
       "province": "安徽",
-      "update_date": "2026-12-28",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
@@ -755,61 +39,12 @@
           "type": "diesel_0",
           "price": 7.49,
           "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.94,
-          "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462634212,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.75,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.29,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.49,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.94,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
+      ]
     },
     "北京": {
       "province": "北京",
-      "update_date": "2026-12-28",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
@@ -834,444 +69,12 @@
           "type": "diesel_0",
           "price": 7.5,
           "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.96,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.33,
-          "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462628106,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.3,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.5,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.96,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.33,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "上海": {
-      "province": "上海",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.44,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.88,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462634582,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 10.26,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.44,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.88,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "天津": {
-      "province": "天津",
-      "update_date": "2026-12-28",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.73,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.46,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-28",
-      "working_day": 2,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798462635540,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.79,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.23,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.73,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.46,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-28"
-    },
-    "陕西": {
-      "province": "陕西",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.68,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.11,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.28,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.35,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403633382,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.68,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.11,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.28,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.35,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "辽宁": {
-      "province": "辽宁",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.86,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.4,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.2,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.35,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.44,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403633620,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.86,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.4,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.2,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.35,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.44,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "江西": {
-      "province": "江西",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.33,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.83,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.5,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403634247,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.33,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.83,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.5,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
+      ]
     },
     "重庆": {
       "province": "重庆",
-      "update_date": "2026-12-27",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
@@ -1297,352 +100,11 @@
           "price": 7.52,
           "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403634464,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.86,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.3,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.35,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.52,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
+      ]
     },
-    "广西": {
-      "province": "广西",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.85,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.49,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.77,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.51,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403635121,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.85,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.49,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.77,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.51,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "云南": {
-      "province": "云南",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.94,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.52,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.2,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.53,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403635347,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.94,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.52,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.2,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.53,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "山西": {
-      "province": "山西",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.74,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.36,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.54,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.52,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.98,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.35,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.65,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403635574,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.74,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.36,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.54,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.52,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.98,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.35,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.65,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "黑龙江": {
-      "province": "黑龙江",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.82,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.35,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.47,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.3,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403635806,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.82,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.35,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.47,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.3,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "吉林": {
-      "province": "吉林",
-      "update_date": "2026-12-27",
+    "福建": {
+      "province": "福建",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
@@ -1653,288 +115,26 @@
         {
           "name": "95号汽油",
           "type": "gasoline_95",
-          "price": 8.37,
+          "price": 8.29,
           "unit": "元/升"
         },
         {
           "name": "98号汽油",
           "type": "gasoline_98",
-          "price": 9.5,
+          "price": 9.79,
           "unit": "元/升"
         },
         {
           "name": "0号柴油",
           "type": "diesel_0",
-          "price": 7.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.78,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.18,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.4,
+          "price": 7.45,
           "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403636037,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.76,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.5,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.78,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.18,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.4,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "贵州": {
-      "province": "贵州",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.93,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.56,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403636268,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.93,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.37,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.56,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "内蒙古": {
-      "province": "内蒙古",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.28,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.05,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.31,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403636498,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.8,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.28,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.05,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.31,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "新疆": {
-      "province": "新疆",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.62,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.15,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.24,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403636728,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.62,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.15,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.24,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
+      ]
     },
     "甘肃": {
       "province": "甘肃",
-      "update_date": "2026-12-27",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
@@ -1959,85 +159,102 @@
           "type": "diesel_0",
           "price": 7.36,
           "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.81,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.22,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.47,
-          "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403636959,
-      "basePrices": [
+      ]
+    },
+    "广东": {
+      "province": "广东",
+      "update_date": "2026-12-25",
+      "prices": [
         {
           "name": "92号汽油",
           "type": "gasoline_92",
-          "price": 7.79,
+          "price": 7.82,
           "unit": "元/升"
         },
         {
           "name": "95号汽油",
           "type": "gasoline_95",
-          "price": 8.32,
+          "price": 8.47,
           "unit": "元/升"
         },
         {
           "name": "98号汽油",
           "type": "gasoline_98",
-          "price": 8.89,
+          "price": 10.47,
           "unit": "元/升"
         },
         {
           "name": "0号柴油",
           "type": "diesel_0",
-          "price": 7.36,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.81,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.22,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.47,
+          "price": 7.46,
           "unit": "元/升"
         }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
+      ]
+    },
+    "广西": {
+      "province": "广西",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.85,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.49,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.77,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.51,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "贵州": {
+      "province": "贵州",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.93,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.37,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.37,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.56,
+          "unit": "元/升"
+        }
+      ]
     },
     "海南": {
       "province": "海南",
-      "update_date": "2026-12-27",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
@@ -2063,53 +280,310 @@
           "price": 7.54,
           "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403637189,
-      "basePrices": [
+      ]
+    },
+    "河北": {
+      "province": "河北",
+      "update_date": "2026-12-25",
+      "prices": [
         {
           "name": "92号汽油",
           "type": "gasoline_92",
-          "price": 8.91,
+          "price": 7.79,
           "unit": "元/升"
         },
         {
           "name": "95号汽油",
           "type": "gasoline_95",
-          "price": 9.46,
+          "price": 8.23,
           "unit": "元/升"
         },
         {
           "name": "98号汽油",
           "type": "gasoline_98",
-          "price": 10.46,
+          "price": 9.05,
           "unit": "元/升"
         },
         {
           "name": "0号柴油",
           "type": "diesel_0",
-          "price": 7.54,
+          "price": 7.46,
           "unit": "元/升"
         }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
+      ]
+    },
+    "黑龙江": {
+      "province": "黑龙江",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.82,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.35,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.47,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.3,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "河南": {
+      "province": "河南",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.8,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.33,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.58,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.44,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "湖北": {
+      "province": "湖北",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.81,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.36,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 10.16,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.45,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "湖南": {
+      "province": "湖南",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.75,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.23,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.23,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.52,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "江苏": {
+      "province": "江苏",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.77,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.26,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 10.33,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.42,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "江西": {
+      "province": "江西",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.76,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.33,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.83,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.5,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "吉林": {
+      "province": "吉林",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.76,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.37,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.37,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "辽宁": {
+      "province": "辽宁",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.86,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.4,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.2,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.35,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "内蒙古": {
+      "province": "内蒙古",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.8,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.28,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.05,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.31,
+          "unit": "元/升"
+        }
+      ]
     },
     "宁夏": {
       "province": "宁夏",
-      "update_date": "2026-12-27",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
           "type": "gasoline_92",
-          "price": 7.77,
+          "price": 7.7,
           "unit": "元/升"
         },
         {
@@ -2129,140 +603,12 @@
           "type": "diesel_0",
           "price": 7.34,
           "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.78,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.15,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.44,
-          "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403637418,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 7.77,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 8.13,
-          "unit": "元/升"
-        },
-        {
-          "name": "98号汽油",
-          "type": "gasoline_98",
-          "price": 9.28,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 7.34,
-          "unit": "元/升"
-        },
-        {
-          "name": "-10号柴油",
-          "type": "diesel_-10",
-          "price": 7.78,
-          "unit": "元/升"
-        },
-        {
-          "name": "-20号柴油",
-          "type": "diesel_-20",
-          "price": 8.15,
-          "unit": "元/升"
-        },
-        {
-          "name": "-35号柴油",
-          "type": "diesel_-35",
-          "price": 8.44,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
-    },
-    "西藏": {
-      "province": "西藏",
-      "update_date": "2026-12-27",
-      "prices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 8.67,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 9.17,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 8,
-          "unit": "元/升"
-        }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403637650,
-      "basePrices": [
-        {
-          "name": "92号汽油",
-          "type": "gasoline_92",
-          "price": 8.67,
-          "unit": "元/升"
-        },
-        {
-          "name": "95号汽油",
-          "type": "gasoline_95",
-          "price": 9.17,
-          "unit": "元/升"
-        },
-        {
-          "name": "0号柴油",
-          "type": "diesel_0",
-          "price": 8,
-          "unit": "元/升"
-        }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
+      ]
     },
     "青海": {
       "province": "青海",
-      "update_date": "2026-12-27",
+      "update_date": "2026-12-25",
       "prices": [
         {
           "name": "92号汽油",
@@ -2288,65 +634,326 @@
           "price": 7.38,
           "unit": "元/升"
         }
-      ],
-      "next_adjustment": "下次油价1月8日24时调整",
-      "forecast": "变化率1.90%，预计上调油价90元/吨",
-      "next_adjust_date": "2027-01-08",
-      "change_rate": 1.9,
-      "change_rate_as_of": "2026-12-25",
-      "working_day": 1,
-      "crude_avg_usd": 85.87,
-      "estimated_change_per_ton": 90,
-      "fetchedAt": 1798403637879,
-      "basePrices": [
+      ]
+    },
+    "陕西": {
+      "province": "陕西",
+      "update_date": "2026-12-25",
+      "prices": [
         {
           "name": "92号汽油",
           "type": "gasoline_92",
-          "price": 7.75,
+          "price": 7.68,
           "unit": "元/升"
         },
         {
           "name": "95号汽油",
           "type": "gasoline_95",
-          "price": 8.31,
+          "price": 8.11,
           "unit": "元/升"
         },
         {
           "name": "98号汽油",
           "type": "gasoline_98",
-          "price": 9.05,
+          "price": 9.28,
           "unit": "元/升"
         },
         {
           "name": "0号柴油",
           "type": "diesel_0",
-          "price": 7.38,
+          "price": 7.35,
           "unit": "元/升"
         }
-      ],
-      "appliedCount": 0,
-      "effectiveDate": "2026-12-27"
+      ]
+    },
+    "上海": {
+      "province": "上海",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.76,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.26,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 10.26,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.44,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "山东": {
+      "province": "山东",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.76,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.32,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.32,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.37,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "山西": {
+      "province": "山西",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.74,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.36,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.54,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.52,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "四川": {
+      "province": "四川",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.89,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.43,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.63,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.5,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "天津": {
+      "province": "天津",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.79,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.23,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.73,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.46,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "西藏": {
+      "province": "西藏",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 8.67,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 9.17,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 8,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "新疆": {
+      "province": "新疆",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.62,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.15,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.24,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "云南": {
+      "province": "云南",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.94,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.52,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 9.2,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.53,
+          "unit": "元/升"
+        }
+      ]
+    },
+    "浙江": {
+      "province": "浙江",
+      "update_date": "2026-12-25",
+      "prices": [
+        {
+          "name": "92号汽油",
+          "type": "gasoline_92",
+          "price": 7.77,
+          "unit": "元/升"
+        },
+        {
+          "name": "95号汽油",
+          "type": "gasoline_95",
+          "price": 8.26,
+          "unit": "元/升"
+        },
+        {
+          "name": "98号汽油",
+          "type": "gasoline_98",
+          "price": 10.26,
+          "unit": "元/升"
+        },
+        {
+          "name": "0号柴油",
+          "type": "diesel_0",
+          "price": 7.44,
+          "unit": "元/升"
+        }
+      ]
     }
   },
   "forecast": {
     "crude_oil": {
-      "wti": 80.7,
-      "brent": 88.554,
-      "wti_change": -0.23,
-      "brent_change": 0.334,
+      "wti": 79.835,
+      "brent": 87.945,
+      "wti_change": -0.055,
+      "brent_change": -0.045,
       "source": "sina_finance"
     },
     "next_adjust_date": "2027-01-08",
-    "days_remaining": 11,
+    "days_remaining": 10,
     "prediction": {
       "direction": "上涨",
       "direction_emoji": "📈",
-      "estimated_change_per_ton": 90,
-      "estimated_change_per_liter": 0.067,
+      "estimated_change_per_ton": 80,
+      "estimated_change_per_liter": 0.059,
       "confidence": "低",
-      "analysis": "变化率1.90%，预计上调油价90元/吨",
-      "as_of": "2026-12-28",
-      "change_rate": 1.9
+      "analysis": "变化率1.56%，预计上调油价80元/吨",
+      "as_of": "2026-12-29",
+      "change_rate": 1.56
     }
+  },
+  "lastRun": {
+    "at": 1798554233241,
+    "source": "qiyoujiage.cn",
+    "provinceCount": 31,
+    "quotaHit": false,
+    "authFailed": false,
+    "balanceExceeded": false,
+    "error": null,
+    "usage": null
   }
 }

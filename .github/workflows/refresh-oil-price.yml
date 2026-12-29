@@ -1,34 +1,26 @@
 name: Refresh oil price
 
-# 单独一个工作流：定时刷新首页「今日油价」卡片的数据文件，
-# 只更新 public/oil-price.json 并塞进正在跑的容器，
-# 不重建镜像、不重启站点、没有停机。
+# 定时抓油价，结果提交回仓库，站点由 deploy.yml 自动发版上线。
 #
-# ── 额度预算 ──
-# 上游一次只能查一个省，账号没充值、只能靠每天的免费额度。
-# 所以数据分成两层（见 scripts/fetch-oil-price.mjs）：
-#   周期层：全国口径的涨跌幅度和调价时间，每天 1 次预测接口；
-#   基础层：各省官方限价，平时每天只轮转核对 2 个省，
-#           刚调完价的那一周多核对一些（每天 6 个）。
-# 一天两次定时任务 = 最多 2×(1+6) = 14 次，加手动触发仍在额度内。
-# 脚本还会用 user-info 报上来的「今日已用次数」当硬上限（默认 18 次），
-# 手动触发再多也吃不掉当天的额度。
+# ── 为什么这样做 ──
+# 借鉴 oilpulse-cn 的思路：不搭服务器、不买数据库，
+# 数据文件本身就放在仓库里，任何时候都能看到最新值、也能回溯历史。
+#
+# ── 数据从哪来 ──
+#   基础价（31 个省）：公开发布的各省调价表，一次请求拿全，
+#                     不限次、不花钱、不占任何账号额度。
+#   浮动数据（涨跌幅度、下次调价日）：apizero 的调价预测接口，每天 1 次。
+#   脚本不做任何价格推算，基础价永远是外部公布的原值。
 on:
-  # 一天只跑 2 次，间隔 12 小时。
-  #
-  # 上游匿名额度的真实上限是「每个接口每天 2 次」（429 的响应里
-  # limit_daily: 2 写得明明白白，早先按 5 次估算是错的）。多排时段并不会
-  # 让数据更新得更快，只会让当天多出来的请求全部撞上限流、任务直接变红。
-  #
-  # 16 点 UTC = 次日 0 点北京，排在调价生效后 7 分钟；
-  # 4 点 UTC = 北京 12 点，留给上游把缓存切到新价。
-  # 真需要立刻刷新时，用下面的 workflow_dispatch 手动勾 force。
   schedule:
-    - cron: "7 4,16 * * *"
+    # 北京时间 00:30 / 12:30（UTC 16:30 / 04:30）
+    # 00:30 赶在凌晨调价生效之后：公开的调价表一刷新就能拿到新价；
+    # 12:30 跟上中午发布的调价表，顺便更新当天的涨跌幅度。
+    - cron: "30 16,4 * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: '强制抓一次（忽略最短刷新间隔，调价当天手动用）'
+        description: '强制抓一次（忽略最短刷新间隔）'
         type: boolean
         default: false
 
@@ -37,162 +29,62 @@ jobs:
     name: Refresh oil price data
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # 提交数据文件需要写仓库的权限
+      contents: write
+      # 触发 deploy.yml 发版需要。
+      # 注意：GITHUB_TOKEN 推的 commit 不会再触发 workflow（GitHub 的限制），
+      # workflow_dispatch 是它唯一能触发的类型，所以发版要显式喊一次。
+      actions: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # 提交前要 rebase，得有完整历史
+          fetch-depth: 0
 
-      # 以站点上正在用的那份数据为基准，避免重复消耗上游额度。
-      # 只在它比仓库里的那份更新时才采用 —— 线上那份可能还是调价前的旧快照，
-      # 无条件覆盖会把已经刷新的新价格又打回旧值。
-      - name: Use live data as baseline
-        run: |
-          curl -sS --max-time 15 "https://${{ secrets.DOMAIN }}/oil-price.json" -o oil-price-current.json || true
-          if [ -f oil-price-current.json ] && node -e "JSON.parse(require('fs').readFileSync('oil-price-current.json','utf8'))" 2>/dev/null; then
-            node -e "
-              const fs = require('fs');
-              const live = JSON.parse(fs.readFileSync('oil-price-current.json', 'utf8'));
-              const local = JSON.parse(fs.readFileSync('public/oil-price.json', 'utf8'));
-              if ((live.fetchedAt || 0) > (local.fetchedAt || 0)) {
-                fs.writeFileSync('public/oil-price.json', JSON.stringify(live, null, 2));
-                console.log('[oil-price] 已用站点上的数据作为基准');
-              } else {
-                console.log('[oil-price] 仓库里的数据更新，保留本地版本');
-              }
-            "
-          fi
-          rm -f oil-price-current.json
-
-      # 抓不到上游就应当报错，而不是悄悄沿用旧数据——否则任务一直是绿的、数据却一直是旧的
       - name: Fetch oil price
+        id: fetch
+        # 抓取失败也要往下走：先把能用的数据提交上去，最后再把任务标红。
+        # 基础价不合格时脚本不会写文件，提交这一步自然也就没东西可提。
+        continue-on-error: true
         env:
           APIZERO_KEY: ${{ secrets.APIZERO_KEY }}
+          # 基础价抓不到或不合格时以退出码 1 失败
           OIL_PRICE_STRICT: "1"
           # 手动触发时勾选 force：忽略最短刷新间隔，立刻抓一次
           OIL_PRICE_FORCE: ${{ inputs.force && '1' || '0' }}
-          # 调价生效后的一段时间内，上游缓存还没切到新价格，需要更频繁地重试。
-          # 平时用 600 分钟节流（两次定时任务间隔 12 小时，不会误跳过），
-          # 调价窗口期内收紧到 60 分钟。
-          OIL_PRICE_MIN_REFRESH_MINUTES: ${{ vars.OIL_PRICE_MIN_REFRESH_MINUTES || '600' }}
-          OIL_PRICE_ADJUST_WAIT_MINUTES: ${{ vars.OIL_PRICE_ADJUST_WAIT_MINUTES || '60' }}
-          # 平时每天核对几个省、刚调完价后每天核对几个省
-          # （一轮 6 个 × 一天 2 次 = 12 次，加预测接口共 14 次，仍在 20 次/天内）
-          OIL_PRICE_VERIFY_PER_DAY: ${{ vars.OIL_PRICE_VERIFY_PER_DAY || '2' }}
-          OIL_PRICE_VERIFY_AFTER_ADJUST: ${{ vars.OIL_PRICE_VERIFY_AFTER_ADJUST || '6' }}
-          # 一天最多调上游多少次。账号没充值，只能靠每天的免费额度，
-          # 所以这里设一个比上游额度略低的硬上限：手动触发再多也吃不掉当天额度。
-          OIL_PRICE_MAX_DAILY_CALLS: ${{ vars.OIL_PRICE_MAX_DAILY_CALLS || '18' }}
+          OIL_PRICE_MIN_REFRESH_MINUTES: ${{ vars.OIL_PRICE_MIN_REFRESH_MINUTES || '30' }}
         run: node scripts/fetch-oil-price.mjs
 
-      # 注意：scp-action 默认保留源目录层级，不加 strip_components 的话
-      # public/oil-price.json 会落到 ~/blog/public/oil-price.json，
-      # 后面复制那一步就会找不到文件（曾经因此连续三天静默失败）
-      - name: Upload oil price data
-        uses: appleboy/scp-action@v1
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          source: "public/oil-price.json"
-          strip_components: 1
-          target: "~/blog"
-
-      # 账号额度/余额的记录：放在 ~/blog 根目录，不会被站点公开
-      # （站点只从 site.tar.gz 里解文件，仓库根目录不在 public/ 下）
-      - name: Upload apizero usage record
-        uses: appleboy/scp-action@v1
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          source: "apizero-usage.json"
-          target: "~/blog"
-
-      # 直接把新文件放进正在跑的容器，不用重建镜像、不用重启站点
-      - name: Copy into running container
-        uses: appleboy/ssh-action@v1
-        env:
-          DOMAIN: ${{ secrets.DOMAIN }}
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          # 注意：envs 必须列出来，否则环境变量不会转发到远端脚本里
-          envs: DOMAIN
-          script: |
-            set -e
-            cd ~/blog
-            # compose 里 caddy 服务用了 DOMAIN=${DOMAIN:?...}，.env 缺失会让所有 compose 命令直接失败
-            echo "DOMAIN=$DOMAIN" > .env
-
-            # 两个位置都找一下，兼容历史遗留的目录层级；取 fetchedAt 最新的那个
-            SRC=""
-            WANT=0
-            for c in oil-price.json public/oil-price.json; do
-              if [ -f "$c" ]; then
-                TS=$(grep -o '"fetchedAt": *[0-9]*' "$c" | grep -o '[0-9]*' | head -1)
-                if [ -n "$TS" ] && [ "$TS" -gt "$WANT" ]; then
-                  WANT="$TS"
-                  SRC="$c"
-                fi
-              fi
-            done
-            if [ -z "$SRC" ]; then
-              echo "错误：服务器 ~/blog 下找不到 oil-price.json（scp 可能没送达）"
-              exit 1
-            fi
-            echo "[oil-price] 使用 $SRC（fetchedAt=$WANT）"
-
-            # 校验要比对整个文件的 md5，不能拿 grep 出来的 fetchedAt 逐字比较：
-            # 数据文件里 31 个省各带一个 fetchedAt，grep 出来是 32 行，
-            # 跟单个数字做字符串比较永远不相等，会把「复制成功」误判成失败。
-            LOCAL_MD5=$(md5sum "$SRC" | cut -d" " -f1)
-            for i in 1 2 3; do
-              if docker compose cp "$SRC" web:/usr/share/nginx/html/oil-price.json; then
-                DOCKER_MD5=$(docker compose exec -T web md5sum /usr/share/nginx/html/oil-price.json < /dev/null | cut -d" " -f1)
-                # 顶层那个 fetchedAt 是文件里第一个出现的，取第一个即可
-                GOT=$(docker compose exec -T web sh -c "grep -o '\"fetchedAt\": *[0-9]*' /usr/share/nginx/html/oil-price.json | head -1" < /dev/null | grep -o '[0-9]*')
-                if [ "$LOCAL_MD5" = "$DOCKER_MD5" ]; then
-                  echo "[oil-price] 容器内的数据文件已更新（fetchedAt=$GOT, md5=$LOCAL_MD5）"
-                  exit 0
-                fi
-                echo "[oil-price] 容器内 md5=$DOCKER_MD5 与期望 $LOCAL_MD5 不一致，重试"
-              else
-                echo "[oil-price] 复制失败（第 $i 次），重试"
-              fi
-              sleep 10
-            done
-            echo "错误：容器内的数据文件更新失败"
-            exit 1
-
-      # 抓不到上游时「额度用尽」「Key 出问题」「余额不足」要分开看：
-      # 额度用完明天自动恢复；Key 出问题要换 Key；余额不足要去充值。
-      # 后两种会让任务一直绿着、数据却一直不更新，所以让任务变红。
-      # 放在最后一步：数据已经上线了，即使这里报错也不影响站点。
-      - name: Report upstream status
+      - name: Commit updated data
         run: |
-          node -e "
-            const fs = require('fs');
-            const d = JSON.parse(fs.readFileSync('public/oil-price.json', 'utf8'));
-            const r = d.lastRun || {};
-            const u = r.usage || {};
-            console.log('[oil-price] 本轮核对 ' + (r.verified || 0) + ' 个省' + (r.quotaHit ? '（额度已用完）' : '') + (r.error ? '，最后错误：' + r.error : ''));
-            if (u.todayCalls !== undefined && u.todayCalls !== null) {
-              console.log('[oil-price] 今日已调用 ' + u.todayCalls + ' 次，试用剩余 ' + u.trialRemaining + ' 次');
-            }
-            if (r.dailyBudgetHit) {
-              console.warn('[oil-price] 今日调用预算快用完了，这轮少核对了几个省（还剩 ' + r.budgetLeft + ' 次额度）');
-            }
-            if (r.authFailed) {
-              console.error('[oil-price] 上游鉴权失败，本次刷新判定为失败');
-              process.exit(1);
-            }
-            if (r.balanceExceeded) {
-              console.error('[oil-price] 上游余额不足，去 apizero.cn 控制台充值后再跑');
-              process.exit(1);
-            }
-          "
+          if git diff --quiet -- public/oil-price.json; then
+            echo "[oil-price] 数据没有变化，不提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/oil-price.json
+          STAMP=$(date -u -d '+8 hours' '+%Y-%m-%d %H:%M')
+          git commit -m "chore: 更新油价数据（$STAMP 北京时间）"
+          # 期间有人推了别的提交就 rebase 一下，免得 push 被拒
+          git pull --rebase origin main
+          git push origin main
+
+      - name: Deploy site
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'deploy.yml',
+              ref: 'main',
+            })
+
+      - name: Report result
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::error::油价数据抓取失败，详情见上面的日志"
+          exit 1

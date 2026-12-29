@@ -3,8 +3,20 @@ name: Build, Push and Deploy
 on:
   push:
     branches: [ "main" ]
-  # 每天的数据刷新由 refresh-oil-price.yml 负责（只换静态文件，不重新部署），
-  # 所以这里保持原来的「只有 push 才部署」即可
+  # 数据更新：refresh-oil-price.yml 抓完提交到仓库后，显式喊这里发版。
+  # （GITHUB_TOKEN 推的 commit 不会再触发 workflow，只有 workflow_dispatch 才行）
+  workflow_dispatch:
+    inputs:
+      skip_image:
+        description: '只更新站点文件，不重建并推送 Docker 镜像（纯数据更新用）'
+        type: boolean
+        default: false
+
+# 同一时间只跑一个部署：数据更新和代码更新撞在一起时，后一个等前一个跑完，
+# 免得两个部署同时替换站点目录
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   # ── 1. 构建静态文件 ─────────────────────────────────────────────
@@ -18,11 +30,10 @@ jobs:
 
       # 构建时直接采用站点上正在用的那份数据，push 不再调上游接口。
       #
-      # 上游额度按天计（匿名每个接口 5 次/天），而 push 是高频动作，
-      # 每次 push 都去抓会很快撞上限。数据本身由 refresh-oil-price.yml
-      # 每天 3 次刷新并热替换进运行中的容器，这里拿到的就已经是最新的一份。
+      # 数据本身由 refresh-oil-price.yml 定时抓取并提交回仓库，
+      # 这里的构建只是把仓库里最新的那份发布出去。
       #
-      # 只在它比仓库里的那份更新时才采用 —— 线上那份可能还是调价前的旧快照，
+      # 只在它比仓库里的那份更新时才采用 —— 线上那份可能是上一次发版留下的，
       # 无条件覆盖会把已经刷新的新价格又打回旧值。
       - name: Use live data as baseline
         run: |
@@ -282,6 +293,8 @@ jobs:
   # ── 3. 构建并推送 Docker 镜像（保留 GHCR 里的最新镜像）──────────
   # 和部署并行，即使镜像构建失败也不影响站点更新
   build-image:
+    # 纯数据更新不用重建镜像：站点文件是热替换的，镜像只在代码改了才用得上
+    if: ${{ !inputs.skip_image }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
