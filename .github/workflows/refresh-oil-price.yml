@@ -12,9 +12,6 @@ name: Refresh oil price
 #   浮动数据（涨跌幅度、下次调价日）：apizero 的调价预测接口，每天 1 次。
 #   脚本不做任何价格推算，基础价永远是外部公布的原值。
 on:
-  # 临时触发器：验证「抓取 → 提交 → 发版」整条链路，验完就撤
-  push:
-    branches: [ "main" ]
   schedule:
     # 北京时间 00:30 / 12:30（UTC 16:30 / 04:30）
     # 00:30 赶在凌晨调价生效之后：公开的调价表一刷新就能拿到新价；
@@ -61,9 +58,11 @@ jobs:
         run: node scripts/fetch-oil-price.mjs
 
       - name: Commit updated data
+        id: commit
         run: |
           if git diff --quiet -- public/oil-price.json; then
             echo "[oil-price] 数据没有变化，不提交"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -74,8 +73,11 @@ jobs:
           # 期间有人推了别的提交就 rebase 一下，免得 push 被拒
           git pull --rebase origin main
           git push origin main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
+      # 数据真的变了才发版：没变的话重跑一遍构建纯属浪费
       - name: Deploy site
+        if: steps.commit.outputs.changed == 'true'
         uses: actions/github-script@v7
         with:
           script: |
@@ -84,6 +86,8 @@ jobs:
               repo: context.repo.repo,
               workflow_id: 'deploy.yml',
               ref: 'main',
+              // 只是数据变了，站点文件热替换就行，不用重建 Docker 镜像
+              inputs: { skip_image: 'true' },
             })
 
       - name: Report result
