@@ -28,6 +28,10 @@ jobs:
   refresh:
     name: Refresh oil price data
     runs-on: ubuntu-latest
+    # 同一时间只跑一个刷新：两个任务同时推数据会打架
+    concurrency:
+      group: refresh-oil-price
+      cancel-in-progress: false
     permissions:
       # 提交数据文件需要写仓库的权限
       contents: write
