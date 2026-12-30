@@ -1,9 +1,9 @@
 {
   "province": "江苏",
-  "fetchedAt": 1798582731593,
+  "fetchedAt": 1798632405391,
   "source": "oilpulse-cn",
   "cycle": {
-    "changePerTon": 80,
+    "changePerTon": 60,
     "direction": "上涨",
     "nextAdjustDate": "2027-01-08",
     "adjustAt": 1799424000000,
@@ -1089,10 +1089,10 @@
   },
   "forecast": {
     "crude_oil": {
-      "wti": 78.74,
-      "brent": 86.92,
-      "wti_change": -1.15,
-      "brent_change": -1.07,
+      "wti": 76.756,
+      "brent": 85.066,
+      "wti_change": -2.174,
+      "brent_change": -2.114,
       "source": "sina_finance"
     },
     "next_adjust_date": "2027-01-08",
@@ -1100,16 +1100,16 @@
     "prediction": {
       "direction": "上涨",
       "direction_emoji": "📈",
-      "estimated_change_per_ton": 80,
-      "estimated_change_per_liter": 0.059,
+      "estimated_change_per_ton": 60,
+      "estimated_change_per_liter": 0.044,
       "confidence": "低",
-      "analysis": "变化率1.56%，预计上调油价80元/吨",
-      "as_of": "2026-12-29",
-      "change_rate": 1.56
+      "analysis": "变化率1.14%，预计上调油价60元/吨",
+      "as_of": "2026-12-30",
+      "change_rate": 1.14
     }
   },
   "lastRun": {
-    "at": 1798582731593,
+    "at": 1798632405391,
     "source": "oilpulse-cn",
     "provinceCount": 31,
     "quotaHit": false,
@@ -1117,7 +1117,7 @@
     "balanceExceeded": false,
     "error": null,
     "usage": {
-      "todayCalls": 0,
+      "todayCalls": 2,
       "trialRemaining": 1166,
       "trialUsed": 10,
       "plansRemaining": []
