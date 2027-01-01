@@ -1,6 +1,6 @@
 {
   "province": "江苏",
-  "fetchedAt": 1798754506127,
+  "fetchedAt": 1798842216199,
   "source": "oilpulse-cn",
   "cycle": {
     "changePerTon": null,
@@ -14,7 +14,7 @@
   "provinces": {
     "安徽": {
       "province": "安徽",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -50,7 +50,7 @@
     },
     "北京": {
       "province": "北京",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -86,7 +86,7 @@
     },
     "重庆": {
       "province": "重庆",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -122,7 +122,7 @@
     },
     "福建": {
       "province": "福建",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -158,7 +158,7 @@
     },
     "甘肃": {
       "province": "甘肃",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -194,7 +194,7 @@
     },
     "广东": {
       "province": "广东",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -230,7 +230,7 @@
     },
     "广西": {
       "province": "广西",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -266,7 +266,7 @@
     },
     "贵州": {
       "province": "贵州",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -302,7 +302,7 @@
     },
     "海南": {
       "province": "海南",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -338,7 +338,7 @@
     },
     "河北": {
       "province": "河北",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -374,7 +374,7 @@
     },
     "黑龙江": {
       "province": "黑龙江",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -404,7 +404,7 @@
     },
     "河南": {
       "province": "河南",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -434,7 +434,7 @@
     },
     "湖北": {
       "province": "湖北",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -464,7 +464,7 @@
     },
     "湖南": {
       "province": "湖南",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -500,7 +500,7 @@
     },
     "江苏": {
       "province": "江苏",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -536,7 +536,7 @@
     },
     "江西": {
       "province": "江西",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -572,7 +572,7 @@
     },
     "吉林": {
       "province": "吉林",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -602,7 +602,7 @@
     },
     "辽宁": {
       "province": "辽宁",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -632,7 +632,7 @@
     },
     "内蒙古": {
       "province": "内蒙古",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -662,7 +662,7 @@
     },
     "宁夏": {
       "province": "宁夏",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -698,7 +698,7 @@
     },
     "青海": {
       "province": "青海",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -734,7 +734,7 @@
     },
     "陕西": {
       "province": "陕西",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -770,7 +770,7 @@
     },
     "上海": {
       "province": "上海",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -806,7 +806,7 @@
     },
     "山东": {
       "province": "山东",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -842,7 +842,7 @@
     },
     "山西": {
       "province": "山西",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -878,7 +878,7 @@
     },
     "四川": {
       "province": "四川",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -914,7 +914,7 @@
     },
     "天津": {
       "province": "天津",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -950,7 +950,7 @@
     },
     "西藏": {
       "province": "西藏",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -986,7 +986,7 @@
     },
     "新疆": {
       "province": "新疆",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -1016,7 +1016,7 @@
     },
     "云南": {
       "province": "云南",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -1052,7 +1052,7 @@
     },
     "浙江": {
       "province": "浙江",
-      "update_date": "2027-01-01",
+      "update_date": "2027-01-02",
       "prices": [
         {
           "name": "92号汽油",
@@ -1096,7 +1096,7 @@
       "source": "sina_finance"
     },
     "next_adjust_date": "2027-01-08",
-    "days_remaining": 7,
+    "days_remaining": 6,
     "prediction": {
       "direction": "暂无数据",
       "direction_emoji": "",
@@ -1109,7 +1109,7 @@
     }
   },
   "lastRun": {
-    "at": 1798754506127,
+    "at": 1798842216199,
     "source": "oilpulse-cn",
     "provinceCount": 31,
     "quotaHit": false,
@@ -1117,7 +1117,7 @@
     "balanceExceeded": false,
     "error": null,
     "usage": {
-      "todayCalls": 0,
+      "todayCalls": 1,
       "trialRemaining": 1166,
       "trialUsed": 10,
       "plansRemaining": []
